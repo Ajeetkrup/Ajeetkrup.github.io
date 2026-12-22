@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ajeet Kumar Upadhyay — AI Engineer</title>
+  <meta name="description" content="Ajeet Kumar Upadhyay is an AI engineer in Noida, India. Explore his work on bid screening, tool routing, contract search and LLM evaluation.">
+  <meta name="theme-color" content="#161733">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Ajeet Kumar Upadhyay — AI Engineer">
+  <meta property="og:description" content="Projects and experiments in agent design, tool routing and retrieval.">
+  <meta property="og:image" content="./assets/preview.jpg">
+  <meta property="og:image:alt" content="Ajeet Upadhyay, AI Engineer, above an illustrated skyline at dusk">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="./assets/mark.svg">
+  <link rel="stylesheet" href="./assets/style.css">
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Person",
+      "name": "Ajeet Kumar Upadhyay",
+      "jobTitle": "AI Engineer",
+      "sameAs": ["https://github.com/Ajeetkrup", "https://www.linkedin.com/in/ajeet-kumar-upadhyay"]
+    }
+  </script>
+  <script defer src="./assets/app.js"></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="star" viewBox="0 0 24 24"><path d="M12 0Q13 11 24 12Q13 13 12 24Q11 13 0 12Q11 11 12 0" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10q0 5-8 12Q4 15 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v18m-7-7 7 7 7-7"/></symbol>
+    <symbol id="mail" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 9 7 9-7"/></symbol>
+    <symbol id="github" viewBox="0 0 24 24">
+      <path fill="currentColor" stroke="none" d="M12 .9a11.3 11.3 0 0 0-3.57 22c.56.1.77-.24.77-.54v-2.12c-3.14.68-3.8-1.34-3.8-1.34-.51-1.31-1.25-1.66-1.25-1.66-1.02-.7.08-.69.08-.69 1.13.08 1.73 1.17 1.73 1.17 1 1.72 2.64 1.22 3.29.93.1-.73.39-1.23.71-1.51-2.5-.29-5.14-1.26-5.14-5.59 0-1.24.45-2.25 1.17-3.04-.12-.29-.5-1.44.11-3 0 0 .95-.3 3.11 1.16a10.8 10.8 0 0 1 5.66 0c2.16-1.46 3.11-1.16 3.11-1.16.61 1.56.23 2.71.11 3 .73.79 1.17 1.8 1.17 3.04 0 4.34-2.64 5.29-5.16 5.57.41.35.77 1.04.77 2.1v3.14c0 .31.2.65.78.54A11.3 11.3 0 0 0 12 .9Z"/>
+    </symbol>
+    <symbol id="linkedin" viewBox="0 0 24 24">
+      <path fill="currentColor" stroke="none" fill-rule="evenodd" d="M3.4 1.5h17.2q1.9 0 1.9 1.9v17.2q0 1.9-1.9 1.9H3.4q-1.9 0-1.9-1.9V3.4q0-1.9 1.9-1.9ZM5 9.5v9.6h3V9.5H5Zm1.5-4.8a1.76 1.76 0 1 0 0 3.52 1.76 1.76 0 1 0 0-3.52Zm3.6 4.8v9.6h3v-4.8c0-1.3.27-2.54 1.91-2.54 1.63 0 1.68 1.5 1.68 2.63v4.71h3v-5.32c0-2.62-.57-4.57-3.6-4.57-1.44 0-2.46.79-2.86 1.56h-.04V9.5Z"/>
+    </symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></symbol>
+    <symbol id="top" viewBox="0 0 24 24"><path d="M12 21V3m-8 8 8-8 8 8"/></symbol>
+    <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2c-5 4-5 16 0 20 5-4 5-16 0-20Z"/></symbol>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M4 16v4h16v-4M12 3v12m-5-5 5 5 5-5"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path d="M8.5 5v14M15.5 5v14" stroke-width="2.7"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path d="M6 4v16l14-8Z" stroke-width="2"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="12" height="13" rx="2.5"/><path d="M15.5 5.5v-.8a2.2 2.2 0 0 0-2.2-2.2H5.7a2.2 2.2 0 0 0-2.2 2.2v8.6a2.2 2.2 0 0 0 2.2 2.2h.5"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+  </svg>
+  <a class="skip" href="#projects">Skip to projects</a>
+  <header class="mast">
+    <p class="location"><svg aria-hidden="true"><use href="#globe"/></svg>Noida, India <time>IST</time></p>
+    <nav aria-label="Main">
+      <a href="#projects">Projects</a>
+      <a href="#about">About</a>
+      <a href="#experience">Experience</a>
+      <a href="#contact">Contact</a>
+    </nav>
+    <button class="sound" aria-pressed="false" hidden>
+      <svg viewBox="0 0 25 24" aria-hidden="true"><path d="M2 9v6M7 5v14M12 1v22M17 6v12M22 9v6" stroke-width="2.6"/></svg>
+      <span>Sound off</span>
+    </button>
+  </header>
+  <main>
+    <section class="hero" id="home" aria-labelledby="name">
+      <img class="city" src="./assets/bluehour.webp" width="1672" height="941" alt="" fetchpriority="high">
+      <div class="meteor" aria-hidden="true"></div>
+      <div class="meteor second" aria-hidden="true"></div>
+      <div class="meteor third" aria-hidden="true"></div>
+      <div class="intro">
+        <p class="role"><svg aria-hidden="true"><use href="#star"/></svg>AI Engineer<svg aria-hidden="true"><use href="#star"/></svg></p>
+        <h1 id="name">Ajeet Upadhyay</h1>
+        <p class="summary">I build AI agents for document&nbsp;search, tool&nbsp;routing and evaluation.</p>
+        <div class="actions">
+          <a class="pill primary" href="#projects">View projects <svg aria-hidden="true"><use href="#down"/></svg></a>
+          <a class="pill resume" href="./assets/Ajeet-Kumar-Upadhyay-Resume.pdf" download>Résumé <svg aria-hidden="true"><use href="#download"/></svg></a>
+        </div>
+      </div>
+    </section>
+
+    <section class="work" id="projects" aria-labelledby="projects-heading">
+      <div class="shell">
+        <div class="section-heading">
+          <h2 id="projects-heading">Project notebook</h2>
+          <a class="link" href="https://github.com/Ajeetkrup" target="_blank" rel="noopener">More on GitHub <svg aria-hidden="true"><use href="#external"/></svg></a>
+        </div>
+        <div class="notebook">
+          <div class="tabs" role="group" aria-label="Choose a project">
+            <a href="#agent-airlock">AgentAirlock</a>
+            <a href="#cohort-lens">Cohort Lens</a>
+            <a href="#citation-stress-tester">Citation Stress Tester</a>
+            <a href="#pursuitguard">PursuitGuard</a>
+            <a href="#gemmarouter">GemmaRouter</a>
+            <a href="#documind">Documind</a>
+          </div>
+          <div class="pages">
+            <article class="project" id="agent-airlock">
+              <div class="story">
+                <p class="discipline"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="4.5" y="10" width="15" height="11" rx="2.5"/><path d="M7.5 10V7a4.5 4.5 0 0 1 9 0v3M12 14.5v2"/></svg>AI agent safety</p>
+                <h3 class="project-name">AgentAirlock</h3>
+                <p>I built AgentAirlock to control what AI agents can see and do. It masks private data, blocks unsafe tool calls and sends sensitive actions for human approval. The playground covers patient records, payments, SQL queries and incident response.</p>
+                <details class="notes">
+                  <summary>How the safety checks work</summary>
+                  <p>The gateway replaces personal details with temporary codes before a model sees them. It checks each Model Context Protocol (MCP) tool call against policy, so instructions hidden in a document can’t authorize a change. Teams can audit decisions and replay past requests to test new rules.</p>
+                </details>
+                <div class="links">
+                  <a class="link" href="https://agent-airlock-zeta.vercel.app/" target="_blank" rel="noopener" aria-label="Live demo of AgentAirlock">Live demo <svg aria-hidden="true"><use href="#external"/></svg></a>
+                </div>
+              </div>
+              <figure class="experiment airlock" hidden>
+                <figcaption>How does AgentAirlock handle each request?</figcaption>
+                <div class="illustration" aria-live="polite" aria-atomic="true">
+                  <div class="safety-check">
+                    <p class="scenario"></p>
+                    <p class="prompt"></p>
+                    <strong class="stamp"></strong>
+                  </div>
+                  <p class="reason"></p>
+                </div>
+                <div class="choose" role="group" aria-label="AgentAirlock use case">
+                  <button aria-pressed="true">Clinical</button>
+                  <button aria-pressed="false">Banking</button>
+                  <button aria-pressed="false">SQL</button>
+                  <button aria-pressed="false">Outages</button>
+                </div>
+              </figure>
+              <noscript>AgentAirlock can mask patient names, flag large transfers for review, block attempts to delete database tables and allow read-only incident reports.</noscript>
+            </article>
+
+            <article class="project" id="cohort-lens">
+              <div class="story">
+                <p class="discipline"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="8.5" cy="8" r="3.5"/><path d="M2 20v-1a6.5 5 0 0 1 13 0v1M15 4.5a3.5 3.5 0 0 1 0 7M17 14q5 1 5 5v1"/></svg>Cohort screening</p>
+                <h3 class="project-name">Cohort Lens</h3>
+                <p>A diagnosis code can suggest a match for a study even when a doctor’s note rules out the condition. I built Cohort Lens to trace those differences across 60 synthetic psoriasis records.</p>
+                <details class="notes">
+                  <summary>What the notes changed</summary>
+                  <p>I screened the records using diagnosis codes and prescription fills. Under the prototype’s fictional eligibility rule, adding notes changed 36 decisions. Six records became matches, 13 no longer qualified and 17 went to review.</p>
+                </details>
+                <div class="links">
+                  <a class="link" href="https://cohort-lens-beta.vercel.app/" target="_blank" rel="noopener" aria-label="Live demo of Cohort Lens">Live demo <svg aria-hidden="true"><use href="#external"/></svg></a>
+                  <a class="link" href="https://github.com/Ajeetkrup/cohort-lens" target="_blank" rel="noopener" aria-label="Cohort Lens on GitHub">GitHub <svg aria-hidden="true"><use href="#external"/></svg></a>
+                </div>
+              </div>
+              <figure class="experiment screening" hidden>
+                <figcaption>Screening 60 synthetic records</figcaption>
+                <div class="illustration">
+                  <div class="records" aria-hidden="true"></div>
+                  <div class="decisions" aria-live="polite" aria-atomic="true">
+                    <span class="match">Match <strong></strong></span>
+                    <span class="review">Review <strong></strong></span>
+                    <span class="exclude">Exclude <strong></strong></span>
+                  </div>
+                </div>
+                <div class="choose" role="group" aria-label="Screening evidence">
+                  <button aria-pressed="false">Codes &amp; fills</button>
+                  <button aria-pressed="true">With notes</button>
+                </div>
+              </figure>
+              <noscript>Of 60 synthetic records, 36 matched on codes and fills alone. With notes, 18 matched, 17 needed review and 25 were excluded.</noscript>
+            </article>
+
+            <article class="project" id="citation-stress-tester">
+              <div class="story">
+                <p class="discipline"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 14C3 9 5 6 10 5v3q-4 1-4 5h4v6H3Zm11 0c0-5 2-8 7-9v3q-4 1-4 5h4v6h-7Z"/></svg>Citation checking</p>
+                <h3 class="project-name">Citation Stress Tester</h3>
+                <p>Can a shorter quote make a false claim look true? I built a tool that checks the same claim against the full source and a shorter excerpt, then compares the model’s answers.</p>
+                <details class="notes">
+                  <summary>How the comparison works</summary>
+                  <p>A natural language inference model runs in your browser. It checks whether each passage supports the claim, so you can see how much the answer depends on the missing words.</p>
+                </details>
+                <div class="links">
+                  <a class="link" href="https://citation-stress-tester.ai.studio/" target="_blank" rel="noopener" aria-label="Live demo of Citation Stress Tester">Live demo <svg aria-hidden="true"><use href="#external"/></svg></a>
+                </div>
+              </div>
+              <figure class="experiment citation" hidden>
+                <figcaption>Is admission free every day?</figcaption>
+                <div class="illustration" aria-live="polite" aria-atomic="true">
+                  <p class="prompt">“Admission is free<mark> only on Sundays</mark>.”</p>
+                  <p class="verdict">No. The offer applies to one day a week.</p>
+                </div>
+                <div class="choose" role="group" aria-label="Source length">
+                  <button aria-pressed="true">Full source</button>
+                  <button aria-pressed="false">Short quote</button>
+                </div>
+              </figure>
+              <noscript>Shortening “Admission is free only on Sundays” to “Admission is free” removes the condition.</noscript>
+            </article>
+
+            <article class="project" id="pursuitguard">
+              <div class="story">
+                <p class="discipline"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 8.5 3v6Q20 18 12 22 4 18 3.5 11V5Z"/><path d="m8 11 3 3 5-5"/></svg>Bid screening agent</p>
+                <h3 class="project-name">PursuitGuard</h3>
+                <p>Can a firm bid on a contract? My LangGraph agent checks company records against the requirements. Python rules block approval if a required check fails and flag conflicting records for review.</p>
+                <details class="notes">
+                  <summary>How I tested it</summary>
+                  <p>The agent reads records through four client-specific MCP tools. It passed all 14 offline tests and 12 of 14 live Gemini tests. I traced the two failures to a missing search filter and a test that expected an unnecessary retry.</p>
+                </details>
+                <div class="links">
+                  <a class="link" href="https://github.com/Ajeetkrup/pursuitguard" target="_blank" rel="noopener" aria-label="PursuitGuard on GitHub">GitHub <svg aria-hidden="true"><use href="#external"/></svg></a>
+                  <a class="link" href="https://github.com/Ajeetkrup/pursuitguard#-watch-the-3-minute-walkthrough-with-voiceover" target="_blank" rel="noopener">Watch walkthrough <svg aria-hidden="true"><use href="#external"/></svg></a>
+                </div>
+              </div>
+              <figure class="experiment context" hidden>
+                <figcaption>Estimated context after four turns</figcaption>
+                <div class="token-count"><output aria-live="polite">1,940 tokens</output><span>72.4% smaller</span></div>
+                <div class="dots"><div class="tokens" aria-hidden="true"></div><small>Each dot represents 20 tokens</small></div>
+                <div class="choose" role="group" aria-label="Conversation history">
+                  <button aria-pressed="false">Full history</button>
+                  <button aria-pressed="true">Pruned</button>
+                </div>
+              </figure>
+              <noscript>Pruning conversation history cut the estimated context from 7,040 to 1,940 tokens over four turns.</noscript>
+            </article>
+
+            <article class="project" id="gemmarouter">
+              <div class="story">
+                <p class="discipline"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="5" r="3"/><circle cx="5" cy="19" r="3"/><circle cx="19" cy="19" r="3"/><path d="M12 8c0 6-7 2-7 8m7-8c0 6 7 2 7 8"/></svg>Tool routing</p>
+                <h3 class="project-name">GemmaRouter</h3>
+                <p>I trained a router that knows when to call a tool, ask a question or skip the call. It reached 85.44% accuracy on tools it hadn’t seen during training.</p>
+                <details class="notes">
+                  <summary>Running it locally</summary>
+                  <p>I released a Python SDK for MCP tool calls and quantized ONNX and GGUF models that run on a CPU.</p>
+                </details>
+                <div class="links">
+                  <a class="link" href="https://github.com/Ajeetkrup/gemmarouter" target="_blank" rel="noopener" aria-label="GemmaRouter on GitHub">GitHub <svg aria-hidden="true"><use href="#external"/></svg></a>
+                  <a class="link" href="https://huggingface.co/Ajeet-001/embeddinggemma2-decision-router" target="_blank" rel="noopener">Model weights <svg aria-hidden="true"><use href="#external"/></svg></a>
+                </div>
+              </div>
+              <figure class="experiment routing" hidden>
+                <figcaption>Routing between email and calendar</figcaption>
+                <div class="illustration" aria-live="polite">
+                  <p class="prompt"></p>
+                  <svg class="routes" viewBox="0 0 300 104" aria-hidden="true">
+                    <path pathLength="1" d="M150 6C150 43 40 21 40 60"/>
+                    <path pathLength="1" d="M150 6V60"/>
+                    <path pathLength="1" d="M150 6C150 43 260 21 260 60"/>
+                    <circle cx="150" cy="6" r="4"/>
+                    <g transform="translate(40 81)"><circle r="20"/><rect x="-8" y="-7" width="16" height="15" rx="2"/><path d="M-8-2H8M-4-9v4m8-4v4M-4 2h1m3 0h1"/></g>
+                    <g transform="translate(150 81)"><circle r="20"/><path d="M-9-5q0-3 3-3H6q3 0 3 3v7q0 3-3 3H0l-6 4V5q-3 0-3-3ZM-4-1h.1M0-1h.1M4-1h.1"/></g>
+                    <g transform="translate(260 81)"><circle r="20"/><path d="M-6-6 6 6M-6 6 6-6"/></g>
+                  </svg>
+                  <p class="answer"></p>
+                </div>
+                <div class="choose" role="group" aria-label="Example request">
+                  <button aria-pressed="true">Clear</button>
+                  <button aria-pressed="false">Ambiguous</button>
+                  <button aria-pressed="false">No match</button>
+                </div>
+              </figure>
+              <noscript>For a request like “Send Maya the meeting details”, the router asks whether to send an email or a calendar invite.</noscript>
+            </article>
+
+            <article class="project" id="documind">
+              <div class="story">
+                <p class="discipline"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 21H4V3h11l4 4v3M14 3v5h5M8 12h2M8 8h2"/><circle cx="16" cy="16" r="4"/><path d="m19 19 3 3"/></svg>Contract search</p>
+                <h3 class="project-name">Documind</h3>
+                <p>When an amendment changes a payment deadline, a search can still return the original contract. I built a retrieval system that uses Qdrant to find clauses and Memgraph to trace changes across documents.</p>
+                <details class="notes">
+                  <summary>Checking the answers</summary>
+                  <p>I used RAGAS to evaluate whether the retrieved passages were useful and whether the generated answer addressed the question.</p>
+                </details>
+                <div class="links">
+                  <a class="link" href="https://github.com/Ajeetkrup/Documind" target="_blank" rel="noopener" aria-label="Documind on GitHub">GitHub <svg aria-hidden="true"><use href="#external"/></svg></a>
+                </div>
+              </div>
+              <figure class="experiment clauses" hidden>
+                <figcaption>Contract example</figcaption>
+                <div class="illustration" aria-live="polite">
+                  <p class="prompt">When is payment due?</p>
+                  <div class="trace">
+                    <span>Agreement §4 <strong>30 days</strong></span>
+                    <span class="amendment" hidden>Amendment §1 <strong>45 days</strong></span>
+                  </div>
+                </div>
+                <div class="choose" role="group" aria-label="Contract version">
+                  <button aria-pressed="true">Original</button>
+                  <button aria-pressed="false">With amendment</button>
+                </div>
+              </figure>
+              <noscript>In the example, the original agreement allows 30 days for payment. The amendment extends it to 45 days.</noscript>
+            </article>
+          </div>
+          <div class="page-turn" hidden>
+            <button data-step="-1"><svg aria-hidden="true"><use href="#down"/></svg>Previous</button>
+            <span role="status" aria-atomic="true"></span>
+            <button data-step="1">Next<svg aria-hidden="true"><use href="#down"/></svg></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="about" id="about" aria-labelledby="about-heading">
+      <div class="shell">
+        <div class="bio">
+          <h2 id="about-heading">About me</h2>
+          <p>I like the part of the job that starts when an answer looks wrong.</p>
+          <p>I’m Ajeet, an AI engineer in Noida, India. I’ve spent three and a half years building software, including over two years working on generative AI in Python.</p>
+          <p>I use OpenTelemetry and Arize Phoenix to trace what the model saw, check which tools it called, and turn the failure into a test.</p>
+          <a class="pill outline" href="./assets/Ajeet-Kumar-Upadhyay-Resume.pdf" download>Download résumé <svg aria-hidden="true"><use href="#download"/></svg></a>
+        </div>
+        <div class="study">
+          <div class="field">
+            <img class="poster" src="./assets/orbit.webp" width="900" height="900" alt="A folded loop of violet and peach particles" loading="lazy">
+            <div class="model" role="group" aria-label="Interactive particle sculpture" aria-describedby="sculpture-help">
+              <span class="sr" id="sculpture-help">Drag or press the arrow keys to rotate. Press Space to pause or play.</span>
+            </div>
+          </div>
+          <div class="sculpture-tools" hidden>
+            <div class="choose" role="group" aria-label="Particle shape">
+              <button aria-pressed="true">Orbit</button>
+              <button aria-pressed="false">Knot</button>
+              <button aria-pressed="false">Sphere</button>
+            </div>
+            <button class="circle playback" aria-label="Pause sculpture"><svg aria-hidden="true"><use href="#pause"/></svg></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="experience shell" id="experience" aria-labelledby="experience-heading">
+      <div class="career-title">
+        <h2 id="experience-heading">Experience</h2>
+        <svg class="constellation" viewBox="0 0 400 210" aria-hidden="true">
+          <path pathLength="1" d="M14 146 86 87 167 110 263 29 336 48 382 111 302 127 263 29"/>
+          <g fill="currentColor" stroke="none">
+            <circle cx="14" cy="146" r="3"/><circle cx="86" cy="87" r="5"/><circle cx="167" cy="110" r="3"/>
+            <circle cx="336" cy="48" r="4"/><circle cx="382" cy="111" r="3"/><circle cx="302" cy="127" r="4"/>
+            <use href="#star" width="32" height="32" x="247" y="13"/>
+            <use href="#star" width="16" height="16" x="189" y="143"/>
+            <use href="#star" width="12" height="12" x="75" y="37"/>
+          </g>
+        </svg>
+      </div>
+      <div class="career">
+        <div class="timeline">
+          <article>
+            <div class="job"><h3>Febi.ai</h3><span>Jul 2026 – Nov 2026</span></div>
+            <p class="position">AI Engineer</p>
+            <p>I built an invoice pipeline with FastAPI, Redis, and Kubernetes. Sending each invoice to Gemini in one request and retrying only failed pages cut LLM costs and API calls by 60%.</p>
+          </article>
+          <article>
+            <div class="job"><h3>InnovationM</h3><span>Mar 2024 – May 2026</span></div>
+            <p class="position">Software Engineer, AI</p>
+            <p>I built a supplier research agent that cut manual work by 85% and an HR assistant that handled over 200 requests a day. I also reduced audio latency by 40% in live interviews.</p>
+          </article>
+          <article>
+            <div class="job"><h3>Klimb.io</h3><span>May 2023 – Mar 2024</span></div>
+            <p class="position">Full Stack Developer</p>
+            <p>I used distributed Redis caching to bring API response times down from about 800 ms to 250 ms for cached requests.</p>
+          </article>
+        </div>
+        <h3>Education</h3>
+        <article>
+          <div class="job"><h4>I.K. Gujral Punjab Technical University</h4><span>2019 – 2023</span></div>
+          <p>B.Tech in Computer Science and Engineering</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="contact" id="contact" aria-labelledby="contact-heading">
+      <div class="shell">
+        <p class="location"><svg aria-hidden="true"><use href="#globe"/></svg>Noida, India <time>IST</time></p>
+        <h2 id="contact-heading">Get in touch</h2>
+        <div class="email-row">
+          <a href="mailto:upadhyayajeet849@gmail.com" class="email">upadhyayajeet849@gmail.com</a>
+          <button class="circle copy" aria-label="Copy email address" title="Copy email address" hidden><svg aria-hidden="true"><use href="#copy"/></svg></button>
+          <p class="status" role="status"></p>
+        </div>
+        <div class="links">
+          <a class="link" href="https://www.linkedin.com/in/ajeet-kumar-upadhyay" target="_blank" rel="noopener">LinkedIn <svg aria-hidden="true"><use href="#external"/></svg></a>
+          <a class="link" href="https://github.com/Ajeetkrup" target="_blank" rel="noopener">GitHub <svg aria-hidden="true"><use href="#external"/></svg></a>
+          <a class="link" href="./assets/Ajeet-Kumar-Upadhyay-Resume.pdf" target="_blank" rel="noopener">Résumé <svg aria-hidden="true"><use href="#external"/></svg></a>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="shell">
+    <span>© <span class="year">2026</span> Ajeet Kumar Upadhyay</span>
+    <a href="#home">Back to top <svg aria-hidden="true"><use href="#top"/></svg></a>
+  </footer>
+</body>
+</html>
