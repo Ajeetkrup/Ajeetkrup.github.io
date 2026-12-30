@@ -1,352 +1,349 @@
-import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
-import { context } from 'esbuild'
-import { browser, local } from './browser.mjs'
+import { strict as assert } from 'node:assert'
+import { readFile, mkdir } from 'node:fs/promises'
+import { pathToFileURL } from 'node:url'
+import { createServer } from 'node:http'
+import { extname, resolve, sep } from 'node:path'
+import { chromium } from 'playwright-core'
 
-const session = await browser()
-const server = await context({ entryPoints: [], logLevel: 'silent' })
-const { port } = await server.serve({ servedir: 'dist', host: '127.0.0.1' })
-const url = 'http://127.0.0.1:' + port + '/'
-const issues = []
+const pdf = await readFile('assets/Ajeet-Kumar-Upadhyay-Resume.pdf')
+const errors = []
+const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL || 'chrome', args: ['--enable-unsafe-swiftshader'] })
+await mkdir('tmp', { recursive: true })
+const types = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml',
+  '.webp': 'image/webp', '.jpg': 'image/jpeg', '.png': 'image/png', '.woff2': 'font/woff2', '.pdf': 'application/pdf'
+}
+const server = createServer(async (req, res) => {
+  const name = new URL(req.url, 'http://localhost').pathname.slice(1) || 'index.html'
+  const path = resolve('dist', name.endsWith('/') ? name + 'index.html' : name)
+  try {
+    assert.ok(path.startsWith(resolve('dist') + sep))
+    const body = await readFile(path)
+    res.writeHead(200, { 'Content-Type': types[extname(path)] || 'application/octet-stream' })
+    res.end(body)
+  } catch {
+    res.writeHead(404).end()
+  }
+})
+await new Promise(done => server.listen(0, '127.0.0.1', done))
+const origin = 'http://127.0.0.1:' + server.address().port + '/'
 
-async function pageFor(location, options = {}, noGPU = false) {
-  const page = await session.newPage({
-    viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce', ...options
+async function open(file, width, height, webgl = true) {
+  const page = await browser.newPage({ reducedMotion: 'reduce', viewport: { width, height } })
+  page.setDefaultTimeout(10000)
+  page.on('pageerror', e => errors.push(e.message))
+  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()) })
+  page.on('requestfailed', r => errors.push('Failed request ' + r.url().slice(0, 100)))
+  page.on('request', r => {
+    if (!webgl && /black-marble-2016|earth_atmos|earth_clouds/.test(r.url())) errors.push('3D texture requested without WebGL')
+    if (/^https?:/.test(r.url()) && !r.url().startsWith(origin)) errors.push('Unexpected network request ' + r.url())
+    if (file === 'portfolio-offline.html' && r.url().startsWith('file:') && !r.url().endsWith(file)) {
+      errors.push('Unexpected offline dependency ' + r.url())
+    }
   })
-  page.setDefaultTimeout(6000)
-  page.on('pageerror', err => issues.push(err.message))
-  page.on('console', m => { if (m.type() === 'error') issues.push(m.text()) })
-  page.on('requestfailed', r => issues.push('Request failed ' + r.url().slice(0, 80)))
-  await page.addInitScript(fallback => {
-    if (fallback) {
-      const get = HTMLCanvasElement.prototype.getContext
+  await page.addInitScript(available => {
+    Object.defineProperty(navigator, 'clipboard', { value: {
+      writeText(text) { window.copiedEmail = text }
+    } })
+    if (!available) {
+      const getContext = HTMLCanvasElement.prototype.getContext
       HTMLCanvasElement.prototype.getContext = function(type, ...args) {
-        return type.startsWith('webgl') ? null : get.call(this, type, ...args)
+        return type === 'webgl2' ? null : getContext.call(this, type, ...args)
       }
     }
-    // Check copy behavior without touching the machine's real clipboard.
-    Object.defineProperty(navigator, 'clipboard', { value: {
-      writeText: async text => { window.copied = text }
-    } })
-  }, noGPU)
-  await page.goto(location)
+  }, webgl)
+  await page.goto(file === 'dist/index.html' ? origin : pathToFileURL(file).href)
   await page.evaluate(() => document.fonts.ready)
-  assert.equal(await page.evaluate(() => document.fonts.check('550 16px Manrope') && document.fonts.check('440 72px Newsreader')), true)
+  assert.equal(await page.locator('.stage.loaded').count(), 0)
+  assert.ok(await page.evaluate(() => !performance.getEntriesByType('resource').some(r => /orbit\.js|black-marble|earth_atmos/.test(r.name))))
   return page
 }
 
-async function audit(page) {
-  await page.addScriptTag({ path: 'node_modules/axe-core/axe.min.js' })
-  const report = await page.evaluate(async () => {
-    const { violations } = await axe.run(document, { runOnly: {
-      type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
-    } })
-    return violations.map(v => [v.id, v.nodes.map(n => [n.target, n.failureSummary])])
+async function checkWidth(page) {
+  const problems = await page.evaluate(() => {
+    const elements = document.querySelectorAll('html, header, .intro, .actions, .profiles, .cardcopy, .project h3 a, .emailLine, .bio, .place, .socials, dialog[open]')
+    return Array.from(elements).filter(el => el.scrollWidth > el.clientWidth + 1)
+      .map(el => [el.tagName, el.className, el.scrollWidth, el.clientWidth])
   })
-  issues.push(...report)
+  assert.deepEqual(problems, [], 'Overflow at width ' + page.viewportSize().width + ' ' + JSON.stringify(problems))
 }
 
-async function layout(page, width, height) {
-  await page.setViewportSize({ width, height })
-  const errors = await page.evaluate(() => {
-    const problems = []
-    const bounds = selector => document.querySelector(selector).getBoundingClientRect()
-    const field = bounds('.model canvas')
-    if (field.width < 200 || Math.abs(field.width - field.height) > 1) problems.push('sculpture size')
-    if (field.bottom > bounds('.sculpture-tools').top + 1) problems.push('controls overlap')
-    const title = bounds('h1')
-    if (title.height > parseFloat(getComputedStyle(document.querySelector('h1')).fontSize) * 2.1) problems.push('name wrap')
-    const actions = bounds('.actions'), nav = bounds('nav')
-    if (scrollY === 0) {
-      if (bounds('.mast').bottom > bounds('.intro').top) problems.push('header overlaps intro')
-      if (innerWidth > 760 && nav.bottom > bounds('.intro').top) problems.push('nav overlaps intro')
-      if (innerWidth <= 760 && actions.bottom > nav.top) problems.push('actions overlap mobile navigation')
-      if (actions.bottom > bounds('.hero').bottom) problems.push('action below hero')
-    }
-    if (!document.querySelector('.city').naturalWidth) problems.push('missing illustration')
-    if (document.documentElement.scrollWidth > innerWidth) problems.push('horizontal scroll')
-    for (const el of document.querySelectorAll('a, button, nav, h1, h2, summary, .experiment, .email, .story, .choose, .project-name')) {
-      const b = el.getBoundingClientRect()
-      if (!b.width || el.matches('.skip:not(:focus)')) continue
-      if (b.left < -1 || b.right > innerWidth + 1 || el.scrollWidth > el.clientWidth + 2) {
-        problems.push(el.tagName + '.' + el.className + ' overflow')
-      }
-    }
-    for (const a of document.querySelectorAll('a[href^="#"]')) {
-      if (!document.getElementById(a.hash.slice(1))) problems.push(a.hash)
-    }
-    return problems
+async function checkDialog(page) {
+  await checkWidth(page)
+  assert.ok(await page.locator('dialog[open]').isVisible())
+  assert.ok(await page.locator('dialog #panel-title').isVisible())
+}
+
+async function checkA11y(page) {
+  const violations = await page.evaluate(async () => {
+    const result = await window.axe.run()
+    return result.violations.map(({ id, nodes }) => [id, nodes.map(n => n.target)])
   })
-  if (errors.length) issues.push([width, height, errors])
+  if (violations.length) errors.push(...violations)
 }
 
-async function download(page) {
-  const [file] = await Promise.all([page.waitForEvent('download'), page.locator('.bio .pill').click()])
-  assert.equal(file.suggestedFilename(), 'Ajeet-Kumar-Upadhyay-Resume.pdf')
-  const bytes = await readFile(await file.path())
-  assert.deepEqual(bytes, await readFile('assets/' + file.suggestedFilename()))
-}
-
-async function choose(page, id) {
-  const tab = page.locator('.tabs a[href="#' + id + '"]')
-  await tab.click()
-  assert.equal(await tab.getAttribute('aria-current'), 'true')
-  assert.equal(await page.locator('.project:visible').count(), 1)
-  assert.equal(await page.locator('.project:visible').getAttribute('id'), id)
-  assert.equal(new URL(page.url()).hash, '#' + id)
-}
-
-async function liveProjects(page) {
-  assert.equal(await page.locator('#projects .project-name').first().textContent(), 'AgentAirlock')
-  for (const [name, href] of [
-    ['Live demo of AgentAirlock', 'https://agent-airlock-zeta.vercel.app/'],
-    ['Live demo of Cohort Lens', 'https://cohort-lens-beta.vercel.app/'],
-    ['Cohort Lens on GitHub', 'https://github.com/Ajeetkrup/cohort-lens'],
-    ['Live demo of Citation Stress Tester', 'https://citation-stress-tester.ai.studio/']
-  ]) {
-    await choose(page, name.includes('Cohort') ? 'cohort-lens' : name.includes('Citation') ? 'citation-stress-tester' : 'agent-airlock')
-    const link = page.getByRole('link', { name, exact: true })
-    assert.ok(await link.isVisible())
-    assert.equal(await link.getAttribute('href'), href)
-    assert.equal(await link.getAttribute('target'), '_blank')
-    assert.equal(await link.getAttribute('rel'), 'noopener')
+async function checkContent(page) {
+  assert.equal(await page.locator('.stage').count(), 1)
+  assert.equal(await page.locator('#about .stage').count(), 1)
+  assert.equal(await page.locator('.hero .terminal').count(), 1)
+  assert.equal(await page.locator('.status').textContent(), 'Open to work')
+  assert.equal((await page.locator('.intro [data-panel=resume]').textContent()).trim(), 'Resume')
+  assert.equal((await page.locator('#experience [data-panel=resume]').textContent()).trim(), 'View Resume')
+  for (const selector of ['#name', '.actions', '.bio', '.finishes', '.place time', 'footer .email', 'footer .socials']) {
+    assert.ok(await page.locator(selector).isVisible(), selector + ' is visible')
   }
-  await choose(page, 'agent-airlock')
-  const airlock = page.locator('#agent-airlock')
-  assert.equal(await airlock.locator('.stamp').textContent(), 'Details masked')
-  for (const [name, decision] of [
-    ['Banking', 'Needs review'], ['SQL', 'Blocked'], ['Outages', 'Allowed'], ['Clinical', 'Details masked']
-  ]) {
-    const scenario = airlock.getByRole('button', { name, exact: true })
-    await scenario.click()
-    assert.equal(await scenario.getAttribute('aria-pressed'), 'true')
-    assert.equal(await airlock.locator('.stamp').textContent(), decision)
-  }
-  await choose(page, 'cohort-lens')
-  const counts = page.locator('.decisions strong')
-  assert.equal(await page.locator('.records i').count(), 60)
-  await page.getByRole('button', { name: 'Codes & fills' }).click()
-  assert.deepEqual(await counts.allTextContents(), ['36', '0', '24'])
-  await page.getByRole('button', { name: 'With notes' }).click()
-  assert.deepEqual(await counts.allTextContents(), ['18', '17', '25'])
-  await choose(page, 'citation-stress-tester')
-  const quote = page.locator('.citation .prompt')
-  await page.getByRole('button', { name: 'Short quote' }).click()
-  assert.equal(await quote.innerText(), '“Admission is free.”')
-  await page.getByRole('button', { name: 'Full source' }).click()
-  assert.equal(await quote.innerText(), '“Admission is free only on Sundays.”')
+  assert.equal(await page.locator('footer .signal, footer .signoff, #contact [href="#top"]').count(), 0)
+  assert.ok(await page.locator('footer > .contact-details').isVisible())
 }
 
-async function projects(page) {
-  await page.locator('.primary').click()
-  await page.waitForURL('**/#projects')
-  await liveProjects(page)
-  await choose(page, 'pursuitguard')
-  await page.locator('.context button').first().click()
-  assert.equal(await page.locator('output').textContent(), '7,040 tokens')
-  await page.locator('.context button').last().click()
-  assert.equal(await page.locator('output').textContent(), '1,940 tokens')
-  await choose(page, 'gemmarouter')
-  assert.ok(await page.locator('#gemmarouter .experiment').isVisible())
-  await page.locator('#gemmarouter summary').press('Enter')
-  assert.ok(await page.locator('#gemmarouter .notes p').isVisible())
-  await page.locator('.routing button').nth(1).click()
-  assert.match(await page.locator('.answer').textContent(), /Ask/)
-  await page.locator('.routing button').last().click()
-  assert.match(await page.locator('.answer').textContent(), /Skip/)
-  await choose(page, 'documind')
-  await page.locator('#documind summary').press('Space')
-  assert.ok(await page.locator('#documind .notes p').isVisible())
-  await page.locator('.clauses button').last().click()
-  assert.ok(await page.locator('.amendment').isVisible())
-  await page.locator('.clauses button').first().click()
-  assert.ok(await page.locator('.amendment').isHidden())
+async function checkThemes(page) {
+  const selected = () => page.locator('.finishes [aria-pressed=true]').getAttribute('data-finish')
+  assert.equal(await selected(), 'paper')
+  const artwork = new Set()
+  for (const finish of ['violet', 'sunset', 'graphite', 'blue', 'paper']) {
+    const swatch = page.locator('button[data-finish="' + finish + '"]')
+    await swatch.focus()
+    await page.keyboard.press('Enter')
+    await page.waitForSelector('button[data-finish="' + finish + '"][aria-pressed=true]')
+    assert.equal(await selected(), finish)
+    artwork.add(await page.evaluate(async () => {
+      const bg = getComputedStyle(document.querySelector('.terminal')).backgroundImage
+      const img = new Image()
+      img.src = bg.slice(5,-2)
+      await img.decode()
+      return getComputedStyle(document.querySelector('.terminal')).filter
+    }))
+    if (finish === 'graphite') {
+      await page.reload()
+      assert.equal(await selected(), finish)
+      assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), 'rgb(16, 28, 32)')
+    }
+    await page.addScriptTag({ path: 'node_modules/axe-core/axe.min.js' })
+    await checkA11y(page)
+  }
+  assert.equal(artwork.size, 5)
+}
+
+async function checkScrolling(page) {
+  const jump = top => page.evaluate(top => window.scrollTo({ top, behavior: 'instant' }), top)
+  const work = await page.locator('#work').evaluate(section => section.offsetTop)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await jump(work * .32)
+  await page.waitForFunction(() => Number(document.querySelector('.intro').style.opacity) < 1 &&
+    document.querySelector('.intro').style.transform.startsWith('translateY(-'))
+  const cover = page.locator('.art').first()
+  await page.waitForFunction(() => Number(document.querySelector('.terminal').style.scale) > 1 &&
+    Number(document.querySelector('.art').style.getPropertyValue('--zoom')) > 1)
+  await jump(work + 120)
+  await page.waitForFunction(() => document.querySelector('.art').style.getPropertyValue('--zoom') === '1')
+  await jump(0)
+  await page.waitForFunction(() => document.querySelector('.intro').style.opacity === '1')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.waitForFunction(() => !document.querySelector('.intro').style.transform)
+  await jump(work * .3)
+  assert.equal(await page.locator('.intro').evaluate(el => el.style.transform), '')
+  assert.equal(await cover.evaluate(el => el.style.getPropertyValue('--zoom')), '')
+  assert.equal(await page.locator('.terminal').evaluate(el => el.style.scale), '')
+  await jump(0)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await jump(work)
+  await page.locator('.project a').first().click()
+  await page.waitForSelector('dialog[open] .project-intro')
+  await page.waitForFunction(() => !document.querySelector('.cover').style.viewTransitionName)
+  assert.equal(await page.locator('#panel-title').innerText(), 'AgentAirlock')
+  await page.keyboard.press('Escape')
+  assert.ok(await page.locator('.project a').first().evaluate(el => el === document.activeElement))
+  await jump(0)
+  await page.locator('nav a[href="#experience"]').click()
+  await page.waitForFunction(() => Math.abs(document.querySelector('#experience').getBoundingClientRect().top) < 2)
+  await page.waitForSelector('nav a[href="#experience"][aria-current="location"]')
+  assert.ok(await page.locator('#experience-heading').evaluate(h =>
+    h.getBoundingClientRect().top >= document.querySelector('header').getBoundingClientRect().bottom))
+  const firstJob = await page.locator('.timeline li').first().evaluate(el => el.getBoundingClientRect().top + scrollY)
+  const trace = () => page.locator('.timeline li').first().evaluate(el => parseFloat(el.style.getPropertyValue('--traced')))
+  await jump(firstJob)
+  await page.waitForFunction(() => document.querySelector('.timeline li').style.getPropertyValue('--traced') === '1')
+  assert.equal(await trace(), 1)
+  await jump(firstJob - page.viewportSize().height * .55)
+  await page.waitForFunction(() => {
+    const progress = parseFloat(document.querySelector('.timeline li').style.getPropertyValue('--traced'))
+    return progress > 0 && progress < 1
+  })
+  await jump(0)
+  await page.locator('nav a[href="#about"]').click()
+  await page.waitForFunction(() => {
+    const top = document.querySelector('#about').getBoundingClientRect().top
+    return Math.abs(top) < 2 || (top > 0 && innerHeight + scrollY >= document.documentElement.scrollHeight - 1)
+  })
+  await jump(1e6)
+  assert.ok(await page.locator('footer .socials').evaluate(el => {
+    const bottomGap = innerHeight - el.closest('footer').querySelector('.finishes').getBoundingClientRect().bottom
+    return bottomGap >= 0 && bottomGap <= 97
+  }), 'Page ends just below the color settings')
+  await checkContent(page)
+  await page.locator('footer .copy').click()
+  assert.equal(await page.locator('footer [role=status]').textContent(), 'Copied')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.waitForFunction(() => !document.querySelector('.timeline li').style.getPropertyValue('--traced'))
+  assert.equal(await page.locator('.timeline .pending').count(), 0)
+  await jump(0)
+  await page.waitForSelector('#about .stage.loaded canvas')
 }
 
 try {
-  const web = await pageFor(url)
-  await web.keyboard.press('Tab')
-  assert.ok(await web.locator('.skip:focus-visible').isVisible())
-  assert.ok(await web.locator('.skip').evaluate(el => el.clientWidth >= el.scrollWidth))
-  await web.keyboard.press('Enter')
-  await web.waitForURL('**/#projects')
-  await web.locator('footer a').click()
-  assert.deepEqual(await web.locator('.meteor').evaluateAll(els => els.map(el => getComputedStyle(el).animationName)), ['none','none','none'])
-  await web.locator('nav a[href="#projects"]').click()
-  await web.locator('.tabs a').first().press('ArrowRight')
-  assert.equal(await web.locator('.project:visible').getAttribute('id'), 'cohort-lens')
-  await web.locator('.tabs a:focus').press('End')
-  assert.equal(await web.locator('.page-turn span').textContent(), '6 / 6')
-  await web.locator('[data-step="1"]').click()
-  assert.equal(await web.locator('.project:visible').getAttribute('id'), 'agent-airlock')
-  await web.locator('[data-step="-1"]').click()
-  assert.equal(await web.locator('.project:visible').getAttribute('id'), 'documind')
-  await web.goBack()
-  assert.equal(await web.locator('.project:visible').getAttribute('id'), 'agent-airlock')
-  await web.goForward()
-  assert.equal(await web.locator('.project:visible').getAttribute('id'), 'documind')
-  await web.locator('nav a[href="#about"]').click()
-  assert.equal(await web.locator('.playback').getAttribute('aria-label'), 'Play sculpture')
-  const canvas = web.locator('.model canvas')
-  const orbit = await canvas.screenshot()
-  assert.ok(orbit.length > 40000)
-  await web.locator('.model').press('ArrowLeft')
-  assert.equal(orbit.equals(await canvas.screenshot()), false)
-  for (const shape of ['Knot','Sphere','Orbit']) {
-    const control = web.getByRole('button', { name: shape, exact: true })
-    await control.click()
-    assert.equal(await control.getAttribute('aria-pressed'), 'true')
-    if (shape !== 'Orbit') {
-      const shot = await canvas.screenshot({ path: 'tmp/' + shape + '.png' })
-      assert.ok(!shot.equals(orbit) && shot.length > 40000)
+  for (const [file, width, height] of [['dist/index.html', 1440, 900], ['portfolio-offline.html', 390, 844]]) {
+    const page = await open(file, width, height)
+    await checkWidth(page)
+    await checkThemes(page)
+    assert.match(await page.locator('#name').textContent(), /Ajeet Kumar Upadhyay/)
+    assert.equal(await page.locator('#work a[href^="https://github.com/Ajeetkrup/"]').count(), 6)
+    assert.equal(await page.locator('.more, .worlds').count(), 0)
+    assert.deepEqual(await page.locator('.timeline h3').allTextContents(), ['Febi.ai', 'InnovationM', 'Klimb.io'])
+    await checkContent(page)
+    console.log(file + ' · colors, saved preferences, content and lazy loading')
+    await page.locator('.space').evaluate(el => el.scrollIntoView({ block: 'center' }))
+    await page.waitForSelector('.stage.loaded')
+    assert.ok(await page.locator('.playback').isHidden())
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.getByRole('button', { name: 'Pause globe' }).click()
+    const globe = page.locator('.stage')
+    const bounds = await globe.boundingBox()
+    const beforeDrag = await globe.screenshot()
+    await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(bounds.x + bounds.width * .8, bounds.y + bounds.height / 2, { steps: 4 })
+    await page.mouse.up()
+    assert.ok(!beforeDrag.equals(await globe.screenshot()), 'Globe rotates with horizontal drag while paused')
+    await page.getByRole('button', { name: 'Resume globe' }).click()
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.evaluate(() => scrollTo(0, 0))
+    await page.locator('.outline').focus()
+    await page.keyboard.press('Enter')
+    await checkDialog(page)
+    assert.match(await page.locator('dialog p').textContent(), /open to work/)
+    await page.locator('dialog .copy').click()
+    assert.equal(await page.evaluate(() => window.copiedEmail), 'upadhyayajeet849@gmail.com')
+    await page.keyboard.press('Escape')
+    assert.ok(await page.locator('.outline').evaluate(el => el === document.activeElement))
+    await page.locator('.intro [data-panel=resume]').click()
+    await checkDialog(page)
+    assert.equal((await page.locator('dialog [download]').textContent()).trim(), 'Download Resume')
+    const [download] = await Promise.all([page.waitForEvent('download'), page.locator('dialog [download]').click()])
+    assert.equal(download.suggestedFilename(), 'Ajeet-Kumar-Upadhyay-Resume.pdf')
+    assert.ok((await readFile(await download.path())).equals(pdf))
+    await page.locator('dialog[open] .close').click()
+    console.log(file + ' · keyboard, contact and PDF')
+    await page.locator('.actions .primary').click()
+    await page.waitForURL(/#work$/)
+    await page.getByRole('button', { name: 'List view' }).click()
+    await checkWidth(page)
+    await checkA11y(page)
+    assert.equal(await page.locator('.art:visible').count(), 0)
+    await page.locator('.project a').nth(1).click()
+    await checkDialog(page)
+    await page.keyboard.press('Escape')
+    await page.getByRole('button', { name: 'Grid view' }).click()
+    assert.equal(await page.locator('.art:visible').count(), 6)
+    const links = await page.locator('.project a').evaluateAll(items => items.map(a => [a.textContent, a.href]))
+    assert.equal(links.length, 6)
+    await page.locator('.project a').first().click()
+    await checkA11y(page)
+    for (const [name, href] of links) {
+      await checkDialog(page)
+      assert.equal(await page.locator('#panel-title').innerText(), name)
+      assert.equal(await page.locator('.project-links .primary').getAttribute('href'), href)
+      await page.locator('.next-project').click()
     }
+    assert.equal(await page.locator('#panel-title').innerText(), links[0][0])
+    await page.locator('.prev-project').click()
+    assert.equal(await page.locator('#panel-title').innerText(), links.at(-1)[0])
+    await page.keyboard.press('ArrowRight')
+    assert.equal(await page.locator('#panel-title').innerText(), links[0][0])
+    await page.keyboard.press('Escape')
+    await page.locator('header .brand').click()
+    await page.waitForURL(/#top$/)
+    await checkScrolling(page)
+    await page.locator('header nav').getByText('Blog', { exact: true }).click()
+    await page.waitForURL(/(\/blog\/|#blog)$/)
+    await page.locator('.feature a').click()
+    await page.waitForURL(/(\/nischay-1\/|#nischay-1)$/)
+    await page.locator('.post h1').waitFor()
+    assert.equal(await page.locator('.post h1').innerText(), 'My AI missed 924 phishing emails. Here’s what I learned.')
+    assert.equal(await page.locator('.post img').count(), 4)
+    await page.locator('.prose button').first().click()
+    await page.locator('.figure-detail[open]').waitFor()
+    await page.keyboard.press('Escape')
+    await page.locator('.post-title a').click()
+    await page.locator('.feature a').waitFor()
+    console.log(file + ' · blog navigation and diagrams')
+    await page.close()
+    console.log(file + ' · layouts, all project dialogs, accessibility, scrolling and motion preferences')
   }
-  await web.locator('.model').press('Space')
-  assert.equal(await web.locator('.playback').getAttribute('aria-label'), 'Pause sculpture')
-  await web.locator('.playback').click()
-  await web.locator('nav a[href="#experience"]').click()
-  await web.waitForURL('**/#experience')
-  await web.locator('footer a').click()
-  await projects(web)
-  await web.locator('nav a[href="#about"]').click()
-  await web.waitForURL('**/#about')
-  await download(web)
-  await web.locator('nav a[href="#contact"]').click()
-  await web.screenshot({path: 'tmp/contact.png'})
-  await web.locator('.copy').click()
-  assert.equal(await web.evaluate(() => window.copied), 'upadhyayajeet849@gmail.com')
-  await web.locator('footer a').click()
-  await web.waitForURL('**/#home')
-  const sound = web.locator('.sound')
-  assert.equal(await sound.getAttribute('aria-pressed'), 'false')
-  await sound.click()
-  await web.waitForSelector('.sound[aria-pressed=true]')
-  await web.locator('nav a[href="#about"]').click()
-  await web.waitForSelector('.mast.compact')
-  assert.ok(await sound.evaluate(b => b.getBoundingClientRect().top >= 0))
-  await sound.click()
-  assert.equal(await sound.getAttribute('aria-pressed'), 'false')
-  await web.reload()
-  assert.equal(await sound.getAttribute('aria-pressed'), 'false')
-  for (const id of ['agent-airlock','cohort-lens','citation-stress-tester','pursuitguard','gemmarouter','documind']) {
-    await choose(web,id)
-    await audit(web)
+  for (const route of ['blog/', 'blog/nischay-1/']) {
+    const reading = await browser.newPage({ reducedMotion: 'reduce' })
+    reading.on('pageerror', error => errors.push(error.message))
+    reading.on('response', response => { if (!response.ok()) errors.push(response.url()) })
+    await reading.goto(origin + route)
+    await reading.addScriptTag({ path: 'node_modules/axe-core/axe.min.js' })
+    for (const width of [320, 390, 768, 1440]) {
+      await reading.setViewportSize({ width, height: 850 })
+      await checkWidth(reading)
+      await checkA11y(reading)
+    }
+    for (const image of await reading.locator('main img').all()) {
+      await image.scrollIntoViewIfNeeded()
+      await image.evaluate(img => img.decode())
+    }
+    await reading.close()
   }
-  await choose(web,'agent-airlock')
-  await web.locator('#projects').screenshot({ path: 'tmp/work.png' })
-  await web.locator('footer a').click()
-  const screens = [[1920,1080],[1536,864],[1440,900],[1366,768],[1280,720],[1101,670],
-    [1024,768],[1024,1366],[912,1368],[820,1180],[768,1024],[768,768],[760,840],
-    [900,600],[920,695],[844,390],[568,320],[600,900],[430,932],[414,896],[393,852],[390,844],[375,667],[360,740],[320,640],[320,568]]
-  for (const [w, h] of screens) {
-    await layout(web, w, h)
-    if ([390,320,768,375,1024,920,1280,1101,900,568,844].includes(w)) await web.screenshot({ path: 'tmp/check-' + w + '-' + h + '.png' })
+  const still = await open('dist/index.html', 768, 1024, false)
+  const fallback = still.waitForResponse(r => r.url().endsWith('/orbit.js'))
+  await still.locator('.space').scrollIntoViewIfNeeded()
+  await fallback
+  assert.equal(await still.locator('.stage.loaded').count(), 0)
+  await checkContent(still)
+  await still.evaluate(() => scrollTo(0, 0))
+  for (const [width, height] of [[320, 640], [360, 740], [375, 812], [430, 932], [540, 800], [768, 1024], [820, 640], [1024, 768], [1081, 730], [1440, 900], [1920, 1080]]) {
+    await still.setViewportSize({ width, height })
+    await checkWidth(still)
+    const poster = await still.evaluate(async () => {
+      const stage = document.querySelector('.stage')
+      const texture = getComputedStyle(stage, '::before').backgroundImage
+      const image = new Image()
+      image.src = texture.slice(5, -2)
+      await image.decode()
+      const earth = stage.getBoundingClientRect()
+      const actions = document.querySelector('.actions').getBoundingClientRect()
+      const space = document.querySelector('.space').getBoundingClientRect()
+      const swatches = document.querySelector('.finishes').getBoundingClientRect()
+      return { square: image.naturalHeight === image.naturalWidth, earth, actions, space, swatches }
+    })
+    assert.ok(poster.square)
+    assert.ok(poster.earth.left > 0 && poster.earth.right <= width && poster.earth.bottom <= poster.space.bottom,
+      'Full globe in About at ' + width)
+    assert.ok(poster.actions.bottom < poster.swatches.top && poster.swatches.right <= width, 'Color choices fit at ' + width)
+    assert.ok(poster.actions.bottom <= height, 'Actions in view at ' + width)
+    if (width === 768) await still.screenshot({ path: 'tmp/tablet-fallback.png' })
   }
-  for (const id of ['agent-airlock','cohort-lens','citation-stress-tester','pursuitguard','gemmarouter','documind']) {
-    await choose(web, id)
-    await layout(web, 320, 568)
-    await audit(web)
-  }
-  await web.close()
-  console.log('Checked web build, navigation, projects, download, ' + screens.length + ' screen sizes and axe-core.')
-
-  const file = await pageFor(local('portfolio-offline.html'), { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, true)
-  await layout(file, 390, 844)
-  assert.equal(await file.evaluate(() => performance.getEntriesByType('resource').filter(r => /^(file|https?):/.test(r.name)).length), 0)
-  assert.ok(await file.evaluate(() => !!document.querySelector('.model canvas').getContext('2d')))
-  await file.locator('nav a[href="#projects"]').tap()
-  await file.locator('.tabs a[href="#gemmarouter"]').tap()
-  await file.locator('.routing button').nth(1).tap()
-  assert.match(await file.locator('.answer').textContent(), /Ask/)
-  await file.locator('nav a[href="#about"]').tap()
-  await file.waitForURL('**/portfolio-offline.html#about')
-  await file.getByRole('button', {name:'Knot'}).tap()
-  await file.screenshot({ path: 'tmp/offline.png' })
-  await download(file)
-  await liveProjects(file)
-  await file.close()
-  console.log('Checked offline file, touch controls, CPU fallback and embedded PDF.')
-
-  const animated = await pageFor(url, { viewport: { width: 1280, height: 800 }, reducedMotion: 'no-preference' })
-  assert.equal(await animated.locator('.playback').getAttribute('aria-label'), 'Pause sculpture')
-  const scrollTo = async (selector, position) => {
-    await animated.evaluate(async ([selector, position]) => {
-      const top = document.querySelector(selector).getBoundingClientRect().top + scrollY - position
-      window.scrollTo({top, behavior:'instant'})
-      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
-    }, [selector, position])
-  }
-  await scrollTo('#home', -280)
-  await animated.waitForSelector('.mast.compact')
-  await scrollTo('#home', 0)
-  await animated.waitForSelector('.mast:not(.compact)')
-  await choose(animated,'pursuitguard')
-  await animated.locator('.context button').first().click()
-  await choose(animated,'gemmarouter')
-  await animated.locator('.routing button').nth(1).click()
-  await animated.waitForTimeout(550)
-  assert.match(await animated.locator('.answer').textContent(), /Ask/)
-  await choose(animated,'documind')
-  await animated.locator('.clauses button').last().click()
-  assert.equal(await animated.locator('.amendment').isVisible(), true)
-  await scrollTo('#experience', 120)
-  assert.equal(await animated.locator('nav a[aria-current]').getAttribute('href'), '#experience')
-  const progress = Number(await animated.locator('.timeline').evaluate(el => el.style.getPropertyValue('--read')))
-  assert.ok(progress > 0 && progress < 1)
-  const progressNow = () => animated.locator('.constellation').evaluate(el => el.style.getPropertyValue('--read'))
-  const marker = await progressNow()
-  await scrollTo('#experience', -80)
-  assert.notEqual(await progressNow(), marker)
-  await scrollTo('#about', 68)
-  await animated.waitForTimeout(350)
-  // Compare only the sculpture, excluding the button's hover transition.
-  const rect = await animated.locator('.model canvas').boundingBox()
-  const frame = () => animated.screenshot({ clip: {
-    x: rect.x + 50, y: rect.y + 50, width: rect.width - 100, height: rect.height - 100
-  } })
-  const initialFrame = await frame()
-  await animated.waitForTimeout(500)
-  assert.ok(!initialFrame.equals(await frame()))
-  await animated.locator('.sculpture-tools .choose button').last().click()
-  await animated.waitForTimeout(1150)
-  await animated.locator('.playback').click()
-  const frozen = await frame()
-  await animated.waitForTimeout(300)
-  assert.ok(frozen.equals(await frame()))
-  await animated.locator('.model').dragTo(animated.locator('.model'), { sourcePosition: { x: 280, y: 200 }, targetPosition: { x: 385, y: 322 } })
-  await choose(animated,'gemmarouter')
-  await animated.locator('#gemmarouter summary').click()
-  await animated.waitForTimeout(550)
-  assert.ok(await animated.locator('#gemmarouter .notes p').isVisible())
-  await animated.locator('#gemmarouter summary').click()
-  await animated.waitForTimeout(550)
-  assert.ok(await animated.locator('#gemmarouter .notes p').isHidden())
-  await choose(animated,'documind')
-  await animated.locator('#documind summary').evaluate(el => { el.click(); el.click(); el.click() })
-  await animated.waitForTimeout(650)
-  assert.ok(await animated.locator('#documind .notes p').isVisible())
-  await scrollTo('#home', -180)
-  await animated.emulateMedia({reducedMotion: 'reduce'})
-  await animated.waitForFunction(() => document.querySelector('.constellation').style.getPropertyValue('--read') === '1')
-  assert.equal(await animated.locator('.playback').getAttribute('aria-label'), 'Play sculpture')
-  await animated.close()
-
-  const deep = await pageFor(url + '#gemmarouter')
-  assert.equal(await deep.locator('.project:visible').getAttribute('id'), 'gemmarouter')
-  await deep.close()
-
-  const basic = await pageFor(url, { javaScriptEnabled: false, viewport: { width: 390, height: 844 } })
-  assert.ok(await basic.locator('.poster').isVisible())
-  assert.equal(await basic.locator('.project:visible').count(), 6)
-  await basic.screenshot({ path: 'tmp/basic.png' })
-  await basic.locator('#gemmarouter summary').click()
-  assert.ok(await basic.locator('#gemmarouter .notes p').isVisible())
+  await still.setViewportSize({ width: 320, height: 640 })
+  await still.locator('.project a').nth(2).click()
+  await checkDialog(still)
+  await still.keyboard.press('Escape')
+  await still.locator('.outline').click()
+  await checkDialog(still)
+  await still.close()
+  const basic = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 375, height: 812 } })
+  await basic.goto(origin)
+  await checkWidth(basic)
+  await basic.locator('nav a[href="#work"]').click()
+  await basic.waitForURL(/#work$/)
+  assert.equal(await basic.locator('.project a[href^="https://github.com/"]').count(), 6)
+  assert.ok(await basic.locator('.intro a[href$=".pdf"]').isVisible())
+  assert.ok(await basic.locator('footer a[href^="mailto:"]').isVisible())
   await basic.close()
-  console.log('Checked motion, dragging, disclosure toggles and the no-JavaScript page.')
-  assert.deepEqual(issues, [])
-  console.log('Portfolio checks passed.')
+  assert.deepEqual(errors, [])
+  console.log('All checks passed, including WebGL fallback and widths from 320px to 1920px.')
 } finally {
-  if (issues.length) console.log(JSON.stringify(issues, null, 2))
-  await server.dispose()
-  await session.close()
+  server.close()
+  await browser.close()
 }

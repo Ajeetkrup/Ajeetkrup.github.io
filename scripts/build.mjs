@@ -1,63 +1,107 @@
 import { build } from 'esbuild'
-import { readFile, writeFile, copyFile, mkdir } from 'node:fs/promises'
+import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const fonts = ['manrope', 'newsreader']
-const fontLicense = (await Promise.all(fonts.map(name => readFile('assets/' + name + '.txt', 'utf8')))).join('\n')
-const images = ['bluehour', 'orbit']
-const motionLicenses = await Promise.all(['motion', 'motion-dom', 'motion-utils', 'framer-motion'].map(name =>
-  readFile('node_modules/' + name + '/LICENSE.md', 'utf8')))
+const assets = [
+  'style.css', 'mark.svg', 'inter.woff2', 'ibm-plex-mono.woff2', 'licenses.txt',
+  'writing.css', 'editorial.woff2', 'editorial-license.txt',
+  'orbit.webp', 'stars.webp', 'terminal.webp', 'instruments.webp',
+  'Ajeet-Kumar-Upadhyay-Resume.pdf', 'preview.jpg'
+]
+
 export const settings = {
-  entryPoints: ['src/app.js'],
-  outfile: 'assets/app.js',
+  entryPoints: ['src/movement.js', 'src/orbit.js'],
+  outdir: 'assets',
+  define: { EMBED_GLOBE: 'false' },
   bundle: true,
   minify: true,
   target: ['chrome105', 'firefox115', 'safari16'],
-  banner: { js: '/*! Motion and dependencies\n' + [...new Set(motionLicenses)].join('\n') + '\n*/' }
+  loader: { '.jpg': 'dataurl', '.png': 'dataurl', '.webp': 'dataurl', '.vert': 'text', '.frag': 'text' },
+  banner: { js: '/*! Three.js and Motion, MIT. See licenses.txt */' }
 }
 
-export async function compile() {
-  await build(settings)
+async function standalone(html, bundle) {
+  const data = async (name, type) => {
+    const file = await readFile('assets/' + name)
+    return 'data:' + type + ';base64,' + file.toString('base64')
+  }
+  const licenses = await readFile('assets/licenses.txt', 'utf8') + '\n' + await readFile('assets/editorial-license.txt', 'utf8')
+  let css = await readFile('assets/style.css', 'utf8')
+  css += await readFile('assets/writing.css', 'utf8')
+  // In the single-file edition each blog route is a local fragment.
+  css += `
+    .writing:not(:target), body:has(.writing:target) > :is(main, footer),
+    body:not(:has(#nischay-1:target)) .reader-progress { display: none }
+    body:has(.writing:target) header::before { opacity: 1 }
+  `
+  let reading = ''
+  for (const [id, route] of [['blog', 'blog/'], ['nischay-1', 'blog/nischay-1/']]) {
+    const source = await readFile(route + 'index.html', 'utf8')
+    let section = source.match(/<main>[\s\S]*?<\/footer>/)[0]
+      .replaceAll('href="./nischay-1/"', 'href="#nischay-1"')
+      .replaceAll('href="../"', id === 'blog' ? 'href="#top"' : 'href="#blog"')
+      .replace('href="#top">Back', 'href="#' + id + '">Back')
+    for (const [, src] of section.matchAll(/src="([^"]+\.png)"/g)) {
+      const png = await readFile(route + src)
+      section = section.replace(src, 'data:image/png;base64,' + png.toString('base64'))
+    }
+    reading += '<div class="writing" id="' + id + '">' + section + '</div>'
+  }
+  for (const file of assets.filter(file => /\.(woff2|webp)$/.test(file))) {
+    css = css.replaceAll('./' + file, await data(file, file.endsWith('woff2') ? 'font/woff2' : 'image/webp'))
+  }
+  const scripts = [await readFile('src/app.js', 'utf8'), bundle, await readFile('src/writing.js', 'utf8')]
+  const pdf = await data('Ajeet-Kumar-Upadhyay-Resume.pdf', 'application/pdf')
+  const embedded = html
+    .replaceAll('href="./blog/"', 'href="#blog"')
+    .replaceAll('href="./blog/nischay-1/"', 'href="#nischay-1"')
+    .replace('</body>', () => reading + '</body>')
+    .replace(/^ *<meta property="og:image".*\n/gm, '')
+    .replace(/^ *<script defer src=.*\n/gm, '')
+    .replace('./assets/mark.svg', await data('mark.svg', 'image/svg+xml'))
+    .replace('<link rel="stylesheet" href="./assets/style.css">', () => '<style>/*' + licenses + '*/\n' + css + '</style>')
+    .replaceAll('./assets/Ajeet-Kumar-Upadhyay-Resume.pdf', pdf)
+    .replaceAll('data-panel="resume"', 'data-panel="resume" download="Ajeet-Kumar-Upadhyay-Resume.pdf"')
+    .replace('</body>', () => scripts.map(js => '<script>' + js.replaceAll('</script', '<\\/script') + '</script>').join('\n') + '\n</body>')
+  await writeFile('portfolio-offline.html', embedded)
 }
 
 async function release() {
-  await compile()
-  const assets = ['mark.svg', 'style.css', 'app.js', 'preview.jpg', 'Ajeet-Kumar-Upadhyay-Resume.pdf',
-    ...fonts.flatMap(name => [name + '.woff2', name + '.txt']), ...images.map(name => name + '.webp')]
   await mkdir('dist/assets', { recursive: true })
-  await Promise.all(assets.map(file => copyFile('assets/' + file, 'dist/assets/' + file)))
-  const html = (await readFile('index.html', 'utf8')).replaceAll('\r\n', '\n')
-  const site = process.env.SITE_URL
-  // Chrome disallows cross-origin preloads when opening index.html via file://.
-  const preload = fonts.map(name =>
-    '  <link rel="preload" href="./assets/' + name + '.woff2" as="font" type="font/woff2" crossorigin>'
-  ).join('\n')
-  let web = html.replace('  <link rel="stylesheet"', preload + '\n  <link rel="stylesheet"')
-  if (site) {
-    const url = new URL(site.replace(/\/?$/, '/'))
-    if (url.protocol !== 'https:') throw new Error('SITE_URL must be an HTTPS address.')
-    web = web.replace('./assets/preview.jpg', new URL('assets/preview.jpg', url).href)
+  await mkdir('dist/src', { recursive: true })
+  // The standalone version needs embedded textures. On the web, let the
+  // renderer check WebGL support before fetching the separate, cacheable maps.
+  const [portable] = await Promise.all([
+    build({ ...settings, entryPoints: ['src/movement.js'], define: { EMBED_GLOBE: 'true' }, write: false }),
+    build(settings),
+    build({
+      ...settings, outdir: 'dist/assets', publicPath: './assets',
+      assetNames: '[name]', loader: { ...settings.loader, '.jpg': 'file', '.png': 'file', '.webp': 'file' }
+    })
+  ])
+  await Promise.all(assets.map(name => copyFile('assets/' + name, 'dist/assets/' + name)))
+  await copyFile('src/app.js', 'dist/src/app.js')
+  await copyFile('src/writing.js', 'dist/src/writing.js')
+  const html = await readFile('index.html', 'utf8')
+  const base = new URL((process.env.SITE_URL || 'https://ajeetkrup.github.io/').replace(/\/?$/, '/'))
+  if (base.protocol !== 'https:') throw new Error('SITE_URL must start with https://')
+  for (const route of ['', 'blog/', 'blog/nischay-1/']) {
+    const page = route ? await readFile(route + 'index.html', 'utf8') : html
+    const url = new URL(route, base)
+    const web = page
+      .replace(/<link rel="stylesheet" href="(.*?)style.css">/, '<link rel="preload" as="font" href="$1editorial.woff2" type="font/woff2" crossorigin>\n  $&')
+      .replace(/(<meta property="og:image" content=")([^"]+)/, (_, prefix, image) => prefix + new URL(image, url).href)
       .replace('</head>', '  <link rel="canonical" href="' + url.href + '">\n  <meta property="og:url" content="' + url.href + '">\n</head>')
+    await mkdir('dist/' + route, { recursive: true })
+    await writeFile('dist/' + route + 'index.html', web)
+    for (const [, src] of page.matchAll(/src="([^"]+\.png)"/g)) {
+      const file = resolve(route, src)
+      await mkdir(resolve('dist', route, src, '..'), { recursive: true })
+      await copyFile(file, resolve('dist', route, src))
+    }
   }
-  await writeFile('dist/index.html', web)
-
-  const data = async (name, type) => 'data:' + type + ';base64,' + (await readFile('assets/' + name)).toString('base64')
-  const pdf = await data('Ajeet-Kumar-Upadhyay-Resume.pdf', 'application/pdf')
-  let css = await readFile('assets/style.css', 'utf8')
-  for (const name of fonts) css = css.replace('./' + name + '.woff2', await data(name + '.woff2', 'font/woff2'))
-  const js = await readFile('assets/app.js', 'utf8')
-  let embedded = html
-  for (const name of images) embedded = embedded.replace('./assets/' + name + '.webp', await data(name + '.webp', 'image/webp'))
-  const offline = embedded
-    .replace(/  <meta property="og:image".*\n/g, '')
-    .replace('./assets/mark.svg', await data('mark.svg', 'image/svg+xml'))
-    .replaceAll(/href="\.\/assets\/Ajeet-Kumar-Upadhyay-Resume.pdf" (?:target="_blank" rel="noopener"|download)/g,
-      'href="' + pdf + '" download="Ajeet-Kumar-Upadhyay-Resume.pdf"')
-    .replace('<link rel="stylesheet" href="./assets/style.css">', () => '<style>/*' + fontLicense + '*/\n' + css + '</style>')
-    .replace('  <script defer src="./assets/app.js"></script>\n', '')
-    .replace('</body>', () => '<script>' + js.replaceAll('</script', '<\\/script') + '</script>\n</body>')
-  await writeFile('portfolio-offline.html', offline)
+  await standalone(html, portable.outputFiles[0].text)
   console.log('Built dist/ and portfolio-offline.html')
 }
 

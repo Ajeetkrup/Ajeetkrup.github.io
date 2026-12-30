@@ -3,7 +3,6 @@ tmp/
 dist/
 *.log
 *.zip
-assets/app.js
+assets/orbit.js
+assets/movement.js
 portfolio-offline.html
-concepts/
-artwork/

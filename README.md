@@ -1,48 +1,48 @@
-# Ajeet Kumar Upadhyay · Blue Hour
+# Ajeet Kumar Upadhyay · AI Engineer
 
-Open [the standalone portfolio](portfolio-offline.html) for a local preview. It includes both fonts, the artwork, scripts and downloadable résumé. The project and profile links open external sites.
+The portfolio uses the Nischay-1 cover palette, a retro computer illustration, and six illustrated project stories. The latest post links directly to the article. The Blog link opens the full index. The site hosts all fonts, artwork, scripts, and the résumé locally.
 
-The [original concept gallery](concepts/index.html) keeps all four previews for comparison. Each preview includes its own offline assets. [Build and test the previews](concepts/README.md) separately from the current site.
+The theme selector is in the footer. Paper is the default. Blue, Violet, Sunset, and Graphite are also available. The website remembers your choice across pages.
 
-## Publish
+In About, drag the globe horizontally to rotate it or use the pause button to stop its rotation and orbital lights. Use the grid and list buttons to switch project layouts. Open any project and use the arrow keys or the previous and next controls to explore the others. Escape returns focus to the link that opened the dialog.
 
-The [dist folder](dist/) contains the complete static site. Publish its contents through a static host over HTTPS. There is no server, API key, analytics script, or remote font dependency. The email action uses the visitor’s mail app.
+## Run locally
 
-To update the public résumé, replace `assets/Ajeet-Kumar-Upadhyay-Resume.pdf` and rebuild.
+Use Node.js 22 or newer and npm.
 
-The project examples run locally. The [AgentAirlock](https://agent-airlock-zeta.vercel.app/) examples illustrate privacy and access checks for clinical records, bank transfers, database queries and incident reports. The Cohort Lens comparison uses the [published counts for 60 synthetic records](https://github.com/Ajeetkrup/cohort-lens#evaluation) at the default 10% cutoff with review enabled. The citation, routing and contract examples illustrate decisions without calling a model. PursuitGuard’s token comparison uses the reported estimate of 7,040 versus 1,940 tokens over four turns.
+```sh
+npm ci
+npm run dev
+```
 
-For a known public URL, set `SITE_URL` to the complete HTTPS address of the portfolio, including any subdirectory, before building. This adds a canonical URL and an absolute social preview URL. Without a domain, the web build uses a relative preview path.
+Open the local address printed by the dev server. The server rebuilds the Three.js and Motion bundle when its sources change.
 
-## Develop
+## Build and verify
 
-Use Node.js 22 or later. From this folder, run `npm ci` once, then `npm run dev`. The development server listens on the local machine at [port 5173](http://127.0.0.1:5173). Refresh after changing files.
+- `npm run build` creates the website in `dist/` for an HTTP server. When opening the site directly from disk, use `portfolio-offline.html` for the interactive version.
+- `npm test` rebuilds the site and checks the web and offline versions in Chrome with Playwright and axe-core. It covers blog navigation, image enlargement, responsive layouts, scrolling in both directions, motion preferences, layout changes, dialog navigation, the WebGL fallback and résumé downloads. Set `CHROME_CHANNEL=msedge` to use an installed Edge browser.
+- `npm run preview` renders the transparent globe fallback and star field, refreshes the sharing image in `assets/preview.jpg` and saves review screenshots in `tmp/`. Run the build again to include the updated images.
 
-| File | Contents |
-| --- | --- |
-| `index.html` | Page content, project links, career history and metadata |
-| `assets/style.css` | Local typography, responsive layout, motion and focus styles |
-| `src/app.js` | Portfolio setup, project navigation and link history |
-| `src/examples.js` | Shared interactive examples, local time and contact controls |
-| `src/scroll.js` | Active section, compact navigation and career timeline |
-| `src/sound.js` | Optional ambient chord and playback controls |
-| `src/points.js` | Parametric surfaces for the interactive study in About |
-| `src/render.js` | OGL shaders, camera framing and Canvas 2D fallback |
-| `src/sculpture.js` | Shape transitions, playback, drag, keyboard and visibility behavior |
+The existing GitHub Pages workflow publishes `dist/` on a push to `main` or a manual workflow run. The build uses `SITE_URL` for the canonical URL and sharing metadata. It defaults to `https://ajeetkrup.github.io/`.
 
-- `npm run build` regenerates the web bundle, `dist/` and `portfolio-offline.html`.
-- `tar -a -c -f Ajeet-Upadhyay-Portfolio.zip -C dist assets index.html` packages the built site on Windows.
-- `npm run preview` regenerates the fallback image and social preview, and saves review screenshots in `tmp/`. Run this before building if you change the hero.
-- `npm test` rebuilds and checks the site in headless Chrome through a temporary local server. It checks desktop, tablet and mobile sizes, keyboard and touch input, reduced motion, the offline page, PDF downloads, fallback rendering and axe-core accessibility rules. The copy test uses a mock clipboard.
+## Edit the portfolio
 
-Preview and test use installed Chrome. Set `CHROME_CHANNEL` to `msedge` to use installed Microsoft Edge instead.
+- Edit the introduction, project cards, detail templates, contact information and experience in `index.html`.
+- Replace `assets/Ajeet-Kumar-Upadhyay-Resume.pdf` to update the résumé. The public version omits the phone number and telephone link.
+- Edit `assets/style.css` for layout and colors. The six illustrated project covers share a square WebP sprite in `assets/instruments.webp`, in two columns and three rows. The `--tile` positions select a cover by project. The layout switch, dialogs, local time and clipboard interactions live in `src/app.js`.
+- `src/movement.js` uses [Motion](https://motion.dev/docs/scroll) to track native scrolling. The system’s reduced-motion preference turns off the scroll effects. The project links and résumé still work with JavaScript disabled.
+- The About section uses a single Earth renderer in `src/orbit.js` with [NASA Black Marble](https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/) night lights. The hosted version loads the local texture maps after checking WebGL 2 and data-saving preferences. Other browsers show `assets/orbit.webp`. The portable file embeds the maps for offline viewing.
+- Font and library licenses and the planet texture credits are in `assets/licenses.txt` and `assets/editorial-license.txt`.
 
-## Design and licenses
+## Edit the blog
 
-The [skyline illustration](concepts/artwork/bluehour.png) was made for the Blue Hour concept with the built-in ImageGen tool. [The original prompt](concepts/artwork/README.md#bluehourpng) is included with the other concept art. The site uses `assets/bluehour.webp` for the opening and contact views. The favicon pairs a crescent with the four-point star used in the hero. See [the design notes](MASTER.md).
+- The index is at [blog/index.html](blog/index.html). The article and all four original figures are in [blog/nischay-1/](blog/nischay-1/).
+- Article typography and the blog layout are in `assets/writing.css`. The reading indicator and diagram viewer are in `src/writing.js`.
+- For a new post, create its directory with an index.html file, update the blog index and the homepage latest post link, and add its route to the web and offline lists in `scripts/build.mjs`. The hosted pages use directory URLs. The single-file edition uses local fragment links.
+- To preview the site, use the development server or open `portfolio-offline.html` after building.
 
-The project notebook supports direct links such as `#gemmarouter`. Use the arrow keys while a project link is in focus to switch projects. Without JavaScript all six studies remain readable. The ambient chord starts only on request, pauses when the tab is hidden and does not use a recording or the microphone.
+## Design references
 
-The Manrope type and orbital surface come from the supplied Latent Field study. The project examples use custom code. Interaction references include [HorizonX Cobalt Sphere](https://horizonx.so/tools/cobalt-sphere) for drag and keyboard controls, [Bencho Context Meter](https://bencho.dev/blocks/context-meter) for the token grid and [Transitions.dev](https://transitions.dev/) for the perspective change on the token count.
-
-The interactions use custom code, [OGL](https://github.com/oframe/ogl) under the Unlicense and [Motion](https://motion.dev/) under MIT. The generated bundle carries the Motion notices. [Manrope](assets/manrope.txt) and [Newsreader](assets/newsreader.txt) are distributed locally under the SIL Open Font License.
+- The 3D gallery and orbit treatment draw on [Chromasphere from MotionSites](https://motionsites.ai/design/form-study) and the drag interaction in [Globe Image Sphere by Systra Tools on 21st](https://21st.dev/@systra-tools/components/globe-image-sphere).
+- The gallery’s scroll effects draw on [Portfolio Scroll Grid by Ruixen UI on 21st](https://21st.dev/@ruixen.ui/components/portfolio-scroll-grid). The project illustrations are original concept art created with the built-in image generator.
+- [Panel reveal from Transitions.dev](https://transitions.dev/transitions/panel-reveal/) informed the easing and timing of the native project and contact dialogs. These references are design inspiration. The site ships its own HTML, CSS and JavaScript.
