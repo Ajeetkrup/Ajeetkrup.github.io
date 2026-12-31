@@ -3,6 +3,9 @@ import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+const posts = ['nischay-evaluation', 'nischay-1']
+const blogRoutes = ['blog/', ...posts.map(slug => 'blog/' + slug + '/')]
+
 const assets = [
   'style.css', 'mark.svg', 'inter.woff2', 'ibm-plex-mono.woff2', 'licenses.txt',
   'writing.css', 'editorial.woff2', 'editorial-license.txt',
@@ -32,14 +35,15 @@ async function standalone(html, bundle) {
   // In the single-file edition each blog route is a local fragment.
   css += `
     .writing:not(:target), body:has(.writing:target) > :is(main, footer),
-    body:not(:has(#nischay-1:target)) .reader-progress { display: none }
+    body:not(:has(.writing:target .post)) .reader-progress { display: none }
     body:has(.writing:target) header::before { opacity: 1 }
   `
   let reading = ''
-  for (const [id, route] of [['blog', 'blog/'], ['nischay-1', 'blog/nischay-1/']]) {
+  for (const route of blogRoutes) {
+    const id = route.split('/').at(-2)
     const source = await readFile(route + 'index.html', 'utf8')
     let section = source.match(/<main>[\s\S]*?<\/footer>/)[0]
-      .replaceAll('href="./nischay-1/"', 'href="#nischay-1"')
+      .replaceAll(/href="\.\/([\w-]+)\/"/g, 'href="#$1"')
       .replaceAll('href="../"', id === 'blog' ? 'href="#top"' : 'href="#blog"')
       .replace('href="#top">Back', 'href="#' + id + '">Back')
     for (const [, src] of section.matchAll(/src="([^"]+\.png)"/g)) {
@@ -55,7 +59,7 @@ async function standalone(html, bundle) {
   const pdf = await data('Ajeet-Kumar-Upadhyay-Resume.pdf', 'application/pdf')
   const embedded = html
     .replaceAll('href="./blog/"', 'href="#blog"')
-    .replaceAll('href="./blog/nischay-1/"', 'href="#nischay-1"')
+    .replaceAll(/href="\.\/blog\/([\w-]+)\/"/g, 'href="#$1"')
     .replace('</body>', () => reading + '</body>')
     .replace(/^ *<meta property="og:image".*\n/gm, '')
     .replace(/^ *<script defer src=.*\n/gm, '')
@@ -86,7 +90,7 @@ async function release() {
   const html = await readFile('index.html', 'utf8')
   const base = new URL((process.env.SITE_URL || 'https://ajeetkrup.github.io/').replace(/\/?$/, '/'))
   if (base.protocol !== 'https:') throw new Error('SITE_URL must start with https://')
-  for (const route of ['', 'blog/', 'blog/nischay-1/']) {
+  for (const route of ['', ...blogRoutes]) {
     const page = route ? await readFile(route + 'index.html', 'utf8') : html
     const url = new URL(route, base)
     const web = page

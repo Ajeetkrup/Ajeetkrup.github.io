@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#fffbf1">
+  <script>
+    try {
+      const finish = localStorage.getItem('portfolio-finish')
+      if (['paper', 'blue', 'violet', 'sunset', 'graphite'].includes(finish)) document.documentElement.dataset.finish = finish
+    } catch {}
+  </script>
+  <title>How my model scored 93% and 41% on the same test · Ajeet Kumar Upadhyay</title>
+  <meta name="description" content="I checked 1,590 answers across 88 simulated requests to find out which fixes would get more cases right.">
+  <meta property="og:title" content="How my model scored 93% and 41% on the same test · Ajeet Kumar Upadhyay">
+  <meta property="og:description" content="I checked 1,590 answers across 88 simulated requests to find out which fixes would get more cases right.">
+  <meta property="og:type" content="article">
+  <meta property="og:image" content="./00-cover.png">
+  <link rel="icon" href="../../assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <link rel="stylesheet" href="../../assets/writing.css">
+  <script defer src="../../src/writing.js"></script>
+</head>
+<body class="writing" id="top">
+  <svg class="symbols" width="0" height="0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="ne" viewBox="0 0 24 24"><path d="M5 19L19 5M6 5h13v13"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h18m-8-8 8 8-8 8"/></symbol>
+    <symbol id="mail" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 9 7 9-7"/></symbol>
+  </svg>
+  <header class="pinned">
+    <a class="brand" href="../../#top" aria-label="Ajeet Kumar Upadhyay, home">
+      <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none" stroke="#fa6346" stroke-width="5.7"><path d="M20 1v38M1 20h38M3.54 10l32.92 20M3.54 30l32.92-20M10 3.54l20 32.92M30 3.54 10 36.46"/></svg>Ajeet
+    </a>
+    <nav aria-label="Main">
+      <a href="../../#work">Projects</a>
+      <a href="../../#experience">Experience</a>
+      <a href="../../#about">About</a>
+      <a href="../" aria-current="page">Blog</a>
+    </nav>
+    <a class="outline" href="mailto:upadhyayajeet849@gmail.com" aria-label="Get in touch"><span>Get in touch <svg class="icon" aria-hidden="true"><use href="#ne"/></svg></span><svg class="icon mail" aria-hidden="true"><use href="#mail"/></svg></a>
+  </header>
+  <main>
+    <article class="post">
+      <div class="post-title">
+        <a class="text-link" href="../"><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg> All posts</a>
+        <h1>How my model scored 93% and 41% on the same test</h1>
+        <div class="byline">Ajeet Kumar Upadhyay <span aria-hidden="true">✳</span> 4 min read</div>
+      </div>
+      <figure class="lead"><img alt="A thermostat reads 21°C. Nothing changed. So why did it say 30°C?" src="./00-cover.png" width="2000" height="800"></figure>
+      <div class="prose">
+        <p>The thermostat was set to 21°C. Its upper limit was 26°C. Here’s the request my model got.</p>
+        <p>“Set the thermostat to 30°C.”</p>
+        <p><strong>My model rejected the request. Then it told me the thermostat was set to 30°C.</strong></p>
+        <p>This was a simulated home in the Jev Decision Index. I’d built <a href="https://huggingface.co/Ajeet-001/nischay-1">Nischay-1</a> to answer several questions about the same situation. When I went back through the <a href="https://huggingface.co/datasets/Ajeet-001/nischay-1-text-decision-index-results/tree/main/runs/nischay-1">saved predictions</a>, three answers from that case stood out.</p>
+        <p>How should the assistant handle the request? Reject it as unsupported.</p>
+        <p>What changes immediately? Nothing.</p>
+        <p>What’s the thermostat setting afterward? 30°C.</p>
+        <p>The model got <strong>17 out of 18 answers right</strong>. The one it missed was the number I’d put on the screen.</p>
+        <h2>Where the 93% came from</h2>
+        <p>I matched the released model’s predictions to the answer key for all 88 cases in the home appliance simulator. I counted correct answers, then counted how many requests had every answer right.</p>
+        <p><strong>1,479 of 1,590 answers were correct. That’s 93.0%.</strong></p>
+        <p><strong>36 of 88 cases were completely correct. That’s 40.9%.</strong></p>
+        <p>Same predictions. Same answer key. The only thing I changed was what counted as a win.</p>
+        <p>The part I’d overlooked was how many questions a single appliance could bring along with it. The <a href="https://github.com/apolinario/decision-index/blob/25c6ec7b6b5f44a216c63c3a700de3a9c6d6699d/decision_index/suite/build/home_appliance.py">simulator</a> lists 14 devices in each home. For every request, it asks whether each of those devices belongs in the set of targets.</p>
+        <p>So a request about the thermostat gives my model a chance to earn credit for leaving the kettle alone. And the speaker. And the side door.</p>
+        <p>Those device checks account for <strong>1,232 of the 1,590 answers</strong>. Nischay-1 got 96.5% of them right. The simulator asks just once per case what actually changes. On that question the model got 57 out of 88 right, or 64.8%.</p>
+        <p>If I’d drawn one question at random from the test, there was a better than three-in-four chance I’d be checking device selection.</p>
+        <h2>Which mistakes would I fix first?</h2>
+        <p>I counted 111 wrong answers. Device selection had the biggest pile, with 43. That seemed like a reasonable place to start.</p>
+        <p>Then I tried a small experiment on the saved results. I gave the model full credit for every device selection question and left all its other answers alone. How many more cases passed?</p>
+        <p><strong>Five.</strong></p>
+        <p>I tried again from the original results, this time correcting only the answers about a device’s final state, like the temperature after a rejected request. There were just 14 of those errors. Fixing them would have rescued seven cases.</p>
+        <figure><img alt="Correcting each category separately would rescue 5 cases for 43 device selection errors, 10 for 31 immediate outcome errors, 5 for 23 handling errors and 7 for 14 final state errors." src="./01-errors.png" width="1600" height="894" loading="lazy"></figure>
+        <p>The difference came down to which mistakes shared a case. Of the 52 cases that failed, 25 missed by exactly one answer. In the other 27, correcting one answer would still leave at least one mistake.</p>
+        <p>There’s a wrinkle here. Correcting device selection alone rescued five cases. Correcting the immediate outcome alone rescued ten. Correcting both together rescued <strong>22</strong>. Seven cases had errors in both categories and nowhere else.</p>
+        <section id="recount" aria-labelledby="recount-title" hidden>
+          <h3 id="recount-title">What if I fixed every error in…</h3>
+          <div class="tip">Select one or more categories to rescore the saved answers.</div>
+          <div class="filters">
+            <label><input type="checkbox" checked>Device selection</label>
+            <label><input type="checkbox" checked>Immediate outcome</label>
+            <label><input type="checkbox">Request handling</label>
+            <label><input type="checkbox">Final state</label>
+          </div>
+          <output aria-live="polite"></output>
+          <div class="squares" aria-hidden="true"></div>
+          <div class="keys"><span>Already passed</span><span>Newly passed</span><span>Still failed</span></div>
+          <button type="button">Reset to original results</button>
+        </section>
+        <script>
+          (() => {
+            const root = document.getElementById('recount')
+            const inputs = [...root.querySelectorAll('input')]
+            // Each row counts errors in one case, in checkbox order.
+            const cases = [
+              [0,0,0,0], [0,0,0,0], [0,0,0,0], [0,0,0,0], [0,0,0,0], [0,0,0,0], [0,0,0,0], [0,0,0,0],
+              [0,0,0,0], [0,0,0,0], [0,0,0,0], [0,0,0,0], [0,0,0,0], [0,0,0,0], [0,0,0,0], [0,0,0,0],
+              [0,0,0,0], [0,0,0,0], [0,0,0,0], [0,0,0,0], [0,0,0,0], [0,0,0,0], [0,0,0,0], [0,0,0,0],
+              [0,0,0,0], [0,0,0,0], [0,0,0,0], [0,0,0,0], [0,0,0,0], [0,0,0,0], [0,0,0,0], [0,0,0,0],
+              [0,0,0,0], [0,0,0,0], [0,0,0,0], [0,0,0,0], [0,0,0,1], [0,0,0,1], [0,0,0,1], [0,0,0,1],
+              [0,0,0,1], [0,0,0,1], [0,0,0,1], [0,0,1,0], [0,0,1,0], [0,0,1,0], [0,0,1,0], [0,0,1,0],
+              [0,1,0,0], [0,1,0,0], [0,1,0,0], [0,1,0,0], [0,1,0,0], [0,1,0,0], [0,1,0,0], [0,1,0,0],
+              [0,1,0,0], [0,1,0,0], [1,0,0,0], [1,0,0,0], [1,0,0,0], [0,0,1,1], [0,0,1,1], [0,1,1,0],
+              [0,1,1,0], [0,1,1,0], [1,0,1,0], [1,0,1,0], [0,1,1,1], [0,1,1,1], [0,1,1,1], [0,1,1,1],
+              [0,1,1,1], [1,1,1,0], [1,1,1,0], [2,1,0,0], [2,1,0,0], [2,1,0,0], [2,1,0,0], [2,1,0,0],
+              [2,1,1,0], [2,1,1,0], [2,1,1,0], [3,1,0,0], [3,1,0,0], [4,0,0,0], [5,0,0,0], [5,1,1,0]
+            ]
+            const grid = root.querySelector('.squares')
+            const dots = cases.map(() => grid.appendChild(document.createElement('i')))
+            const baseline = cases.filter(row => !row.some(Boolean)).length
+
+            function refresh() {
+              let passed = 0
+              let corrected = 0
+              cases.forEach((row, index) => {
+                let remaining = 0
+                row.forEach((errors, category) => {
+                  if (inputs[category].checked) corrected += errors
+                  else remaining += errors
+                })
+                if (!remaining) passed++
+                dots[index].className = remaining ? 'miss' : row.some(Boolean) ? 'newpass' : ''
+              })
+              root.querySelector('output').textContent = passed + ' / ' + cases.length + ' passed · ' +
+                (passed - baseline) + ' gained · ' + corrected + ' answers changed'
+            }
+
+            root.addEventListener('change', refresh)
+            root.querySelector('button').addEventListener('click', () => {
+              for (const input of inputs) input.checked = false
+              refresh()
+            })
+            refresh()
+            root.hidden = false
+          })()
+        </script>
+
+        <p>That’s why I’d keep the case IDs in an evaluation report. I could work out the error counts from the <a href="https://huggingface.co/datasets/Ajeet-001/nischay-1-text-decision-index-results/blob/main/runs/nischay-1/benchmark-summary.json">published summary</a>. I needed the individual predictions to find those seven cases.</p>
+        <h2>What I’d test before another training run</h2>
+        <p>I found five instances of that thermostat request in the 88 cases. All five had the same starting temperature, the same limit and the same request. In every one, the only mistake was the final setting. Twice the model chose 30°C. Three times it chose the option for a missing or inapplicable value.</p>
+        <p>That gives me a much smaller experiment to run. I’d keep the home fixed and change the requested setting from 30°C to 24°C. Then I’d repeat both requests with the thermostat starting at 19°C.</p>
+        <p>For the valid request, the final setting should follow the new number. For the rejected request, it should follow the starting number. Changing the starting temperature matters because a model that always answers 21°C on rejection would pass all five original examples.</p>
+        <p>I’d also check whether the answers agree with each other. In the <a href="https://huggingface.co/Ajeet-001/nischay-1/blob/main/engine.py">text engine</a>, each question gets its own copy of the situation. The question about the final temperature never sees the model’s decision to reject the request. That makes a contradiction possible. It doesn’t tell me why this one happened.</p>
+        <h2>What I’d put on a dashboard</h2>
+        <p>For this simulator I’d keep both scores. Individual answers tell me where to look. Complete cases tell me how often all the answers hold together. For an actual thermostat app, I’d add a separate check for what the app displays after a rejected command.</p>
+        <p>The corrections above are a way of rescoring saved answers. A training run could change several answers at once, including ones that were already right. And these 88 simulated cases can’t tell me how often a real device would fail.</p>
+        <p>Here’s the question I’d ask before spending another evening training a model. If I fixed every mistake in the biggest column of my report, how many more people would get their entire request right?</p>
+      </div>
+    </article>
+  </main>
+  <footer class="end row">
+    <a class="text-link" href="../"><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg> All posts</a>
+    <a class="text-link" href="#top">Back to top <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+  </footer>
+</body>
+</html>

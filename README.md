@@ -36,9 +36,9 @@ The existing GitHub Pages workflow publishes `dist/` on a push to `main` or a ma
 
 ## Edit the blog
 
-- The index is at [blog/index.html](blog/index.html). The article and all four original figures are in [blog/nischay-1/](blog/nischay-1/).
+- The index is at [blog/index.html](blog/index.html). Each article keeps its figures in its own folder. The [evaluation post](blog/nischay-evaluation/) also includes an interactive calculator for rescoring 88 cases. The [training post](blog/nischay-1/) includes four original figures.
 - Article typography and the blog layout are in `assets/writing.css`. The reading indicator and diagram viewer are in `src/writing.js`.
-- For a new post, create its directory with an index.html file, update the blog index and the homepage latest post link, and add its route to the web and offline lists in `scripts/build.mjs`. The hosted pages use directory URLs. The single-file edition uses local fragment links.
+- For a new post, create its directory with an index.html file, update the blog index and the homepage latest post link, and add its folder name to `posts` in `scripts/build.mjs`. The hosted pages use directory URLs. The single-file edition uses local fragment links.
 - To preview the site, use the development server or open `portfolio-offline.html` after building.
 
 ## Design references
