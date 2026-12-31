@@ -2,13 +2,22 @@
 .writing { min-height: 100svh; display: flex; flex-direction: column }
 .writing header { transform: none }
 .writing main { flex: 1; padding: calc(var(--header) + env(safe-area-inset-top)) var(--gutter) 0 }
-.writing img { display: block; height: auto; width: 100%; border-radius: 10px }
+.writing main img { display: block; height: auto; width: 100%; border-radius: 5px }
 .journal-heading { padding-block: clamp(46px, 5vw, 86px) clamp(30px, 3vw, 52px) }
-.journal-heading h1 { margin-block: 0; font-size: clamp(68px, 7vw, 110px) }
+.journal-heading h1 { margin-block: 0; font-size: clamp(76px, 9.6vw, 160px) }
 .journal-heading p, .feature p { font-size: clamp(17px, 1.35vw, 21px) }
 .feature { border-top: 1px solid var(--edge) }
 .feature > a { display: grid; grid-template-columns: 1fr 1fr; gap: 5%; align-items: center; padding-block: clamp(42px, 5vw, 90px) }
 .feature .role { font-size: 13px; letter-spacing: .07em; justify-content: start }
+.feature .role::before { content: ""; width: 30px; height: 2px; background: var(--signal) }
+.feature img { transition: transform .5s var(--ease); border: 1px solid var(--line) }
+.feature a:is(:hover,:focus-visible) img { transform: translateY(-5px) rotate(-1deg) }
+.feature h2 { transition: color var(--speed) }
+@media (min-width: 761px) {
+  .journal-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 24px }
+  .feature:nth-of-type(even) img { order: 2 }
+  .feature:nth-of-type(even) a:is(:hover,:focus-visible) img { transform: translateY(-5px) rotate(1deg) }
+}
 .feature .role::after { display: none }
 .feature h2 { font-size: clamp(32px, 3.25vw, 52px); margin-block: .48em .35em; text-wrap: pretty }
 .feature a:hover h2 { color: var(--accent) }

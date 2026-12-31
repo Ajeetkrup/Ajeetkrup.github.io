@@ -131,6 +131,7 @@ async function checkScrolling(page) {
   await jump(work * .32)
   await page.waitForFunction(() => Number(document.querySelector('.intro').style.opacity) < 1 &&
     document.querySelector('.intro').style.transform.startsWith('translateY(-'))
+  assert.ok(await page.locator('.flight').evaluate(el => parseFloat(el.style.translate) > 0))
   const cover = page.locator('.art').first()
   await page.waitForFunction(() => Number(document.querySelector('.terminal').style.scale) > 1 &&
     Number(document.querySelector('.art').style.getPropertyValue('--zoom')) > 1)
@@ -144,13 +145,22 @@ async function checkScrolling(page) {
   assert.equal(await page.locator('.intro').evaluate(el => el.style.transform), '')
   assert.equal(await cover.evaluate(el => el.style.getPropertyValue('--zoom')), '')
   assert.equal(await page.locator('.terminal').evaluate(el => el.style.scale), '')
+  assert.equal(await page.locator('.flight').evaluate(el => el.style.translate), '')
   await jump(0)
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await jump(work)
+  for (const view of ['list', 'grid']) {
+    await page.locator('[data-view="' + view + '"]').click()
+    await page.waitForFunction(compact =>
+      document.querySelector('.cards').classList.contains('list') === compact &&
+      !document.querySelector('.project h3').style.viewTransitionName, view === 'list')
+  }
   await page.locator('.project a').first().click()
   await page.waitForSelector('dialog[open] .project-intro')
   await page.waitForFunction(() => !document.querySelector('.cover').style.viewTransitionName)
   assert.equal(await page.locator('#panel-title').innerText(), 'AgentAirlock')
+  await page.keyboard.press('ArrowRight')
+  assert.equal(await page.locator('#panel-title').innerText(), 'Spasht')
   await page.keyboard.press('Escape')
   assert.ok(await page.locator('.project a').first().evaluate(el => el === document.activeElement))
   await jump(0)
@@ -185,6 +195,7 @@ async function checkScrolling(page) {
   assert.equal(await page.locator('footer [role=status]').textContent(), 'Copied')
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.waitForFunction(() => !document.querySelector('.timeline li').style.getPropertyValue('--traced'))
+  assert.equal(await page.locator('.ridge').evaluate(el => el.style.getPropertyValue('--climb')), '')
   assert.equal(await page.locator('.timeline .pending').count(), 0)
   await jump(0)
   await page.waitForSelector('#about .stage.loaded canvas')

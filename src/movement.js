@@ -2,10 +2,12 @@ import { scroll } from 'motion'
 
 const hero = document.querySelector('.hero')
 const terminal = hero.querySelector('.terminal')
+const flight = hero.querySelector('.flight')
 const intro = hero.querySelector('.intro')
 const heading = document.querySelector('.section-heading')
 const covers = [...document.querySelectorAll('.project .art')]
 const jobs = [...document.querySelectorAll('.timeline li')]
+const ridge = document.querySelector('.ridge')
 const footer = document.querySelector('footer')
 const printLayer = footer.querySelector('.print')
 const chapters = [...document.querySelectorAll('.career-heading h2, .timeline h3, #about h2, .bio p, .bio .skills, footer h2, footer .contact-details')]
@@ -31,17 +33,19 @@ function bindScroll() {
     cover.parentElement.style.removeProperty('opacity')
   }
   if (reducedMotion.matches) {
-    for (const el of [terminal, intro, heading, printLayer, ...jobs, ...chapters]) el.removeAttribute('style')
+    for (const el of [terminal, flight, intro, heading, printLayer, ridge, ...jobs, ...chapters]) el.removeAttribute('style')
     for (const job of jobs) job.classList.remove('pending')
     return
   }
 
   // Give the illustration a little depth as the introduction scrolls away.
   track(hero, ['start start', 'end start'], p => {
-    terminal.style.scale = 1 + .08 * p
-    terminal.style.translate = '0 ' + (10 * p) + '%'
-    intro.style.transform = 'translateY(' + (-p * 12) + '%)'
-    intro.style.opacity = 1 - clamp((p - .2) * 1.5)
+    terminal.style.scale = 1 + .055 * p
+    terminal.style.translate = '0 ' + (9 * p) + '%'
+    flight.style.translate = p * 64 + '% ' + -p * 65 + '%'
+    flight.style.rotate = p * -12 + 'deg'
+    intro.style.transform = 'translateY(' + (-p * 7) + '%)'
+    intro.style.opacity = 1 - clamp((p - .25) * 1.4)
   })
   track(heading, ['start end', 'end 72%'], p => {
     heading.style.transform = 'translateY(' + (1 - p) * 38 + 'px)'
@@ -58,6 +62,9 @@ function bindScroll() {
       })
     }
   }
+  track(document.querySelector('.timeline'), ['start 65%', 'end 70%'], p => {
+    ridge.style.setProperty('--climb', p)
+  })
   for (const job of jobs) {
     track(job, ['start 62%', 'end 62%'], p => {
       job.style.setProperty('--traced', p)
@@ -71,7 +78,7 @@ function bindScroll() {
     })
   }
   track(footer, ['start end', 'end end'], p => {
-    printLayer.style.transform = 'scale(' + (1.3 - .3 * p) + ')'
+    printLayer.style.transform = 'translateY(' + 9 * (1 - p) + '%) scale(' + (1.05 - .05 * p) + ')'
   })
 }
 

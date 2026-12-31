@@ -78,16 +78,34 @@ function reveal(element, from, delay = 0) {
 }
 
 views.hidden = false
+// Match titles across layouts, even when the illustrated covers disappear.
+let layoutTransition
 views.addEventListener('click', event => {
   const button = event.target.closest('button')
   if (!button || button.getAttribute('aria-pressed') === 'true') return
   for (const option of views.querySelectorAll('button')) {
     option.setAttribute('aria-pressed', String(option === button))
   }
-  gallery.classList.toggle('list', button.dataset.view === 'list')
-  document.dispatchEvent(new Event('layoutchange'))
+  const compact = button.dataset.view === 'list'
+  const update = () => {
+    gallery.classList.toggle('list', compact)
+    document.dispatchEvent(new Event('layoutchange'))
+  }
+  if (document.startViewTransition && !motion.matches) {
+    layoutTransition?.skipTransition()
+    const titles = projects.map(project => project.querySelector('h3'))
+    titles.forEach((title, index) => { title.style.viewTransitionName = 'project-title-' + index })
+    const transition = layoutTransition = document.startViewTransition(update)
+    transition.finished.finally(() => {
+      if (layoutTransition !== transition) return
+      layoutTransition = null
+      for (const title of titles) title.style.removeProperty('view-transition-name')
+    })
+    return
+  }
+  update()
   projects.forEach((project, index) => {
-    reveal(project, button.dataset.view === 'list' ? 'translateX(-20px)' : 'translateY(24px)', index * 32)
+    reveal(project, compact ? 'translateX(-20px)' : 'translateY(24px)', index * 32)
   })
 })
 
@@ -112,7 +130,8 @@ function showPanel(contents, direction = 1, shared = false) {
     dialog.classList.toggle('shared', shared)
     dialog.showModal()
   } else {
-    reveal(panel, 'translateX(' + direction * 24 + 'px)')
+    reveal(panel.querySelector('.project-intro'), 'translateX(' + direction * 32 + 'px)')
+    reveal(panel.querySelector('.story'), 'translateX(' + direction * 18 + 'px)', 45)
     heading.tabIndex = -1
     heading.focus({ preventScroll: true })
   }

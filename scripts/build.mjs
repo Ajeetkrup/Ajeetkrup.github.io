@@ -9,7 +9,7 @@ const blogRoutes = ['blog/', ...posts.map(slug => 'blog/' + slug + '/')]
 const assets = [
   'style.css', 'mark.svg', 'inter.woff2', 'ibm-plex-mono.woff2', 'licenses.txt',
   'writing.css', 'editorial.woff2', 'editorial-license.txt',
-  'orbit.webp', 'stars.webp', 'terminal.webp', 'instruments.webp',
+  'orbit.webp', 'valley.webp', 'instruments.webp', 'post.webp',
   'Ajeet-Kumar-Upadhyay-Resume.pdf', 'preview.jpg'
 ]
 
@@ -63,7 +63,7 @@ async function standalone(html, bundle) {
     .replace('</body>', () => reading + '</body>')
     .replace(/^ *<meta property="og:image".*\n/gm, '')
     .replace(/^ *<script defer src=.*\n/gm, '')
-    .replace('./assets/mark.svg', await data('mark.svg', 'image/svg+xml'))
+    .replaceAll('./assets/mark.svg', await data('mark.svg', 'image/svg+xml'))
     .replace('<link rel="stylesheet" href="./assets/style.css">', () => '<style>/*' + licenses + '*/\n' + css + '</style>')
     .replaceAll('./assets/Ajeet-Kumar-Upadhyay-Resume.pdf', pdf)
     .replaceAll('data-panel="resume"', 'data-panel="resume" download="Ajeet-Kumar-Upadhyay-Resume.pdf"')

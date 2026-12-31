@@ -41,7 +41,7 @@
   </svg>
   <header>
     <a class="brand" href="#top" aria-label="Ajeet Kumar Upadhyay, home">
-      <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none" stroke="#fa6346" stroke-width="5.7"><path d="M20 1v38M1 20h38M3.54 10l32.92 20M3.54 30l32.92-20M10 3.54l20 32.92M30 3.54 10 36.46"/></svg>Ajeet
+      <img src="./assets/mark.svg" width="42" height="42" alt="">Ajeet
     </a>
     <nav aria-label="Main">
       <a href="#work">Projects</a>
@@ -53,9 +53,19 @@
   </header>
   <main id="top">
     <section class="hero" aria-labelledby="name">
-      <div class="terminal" aria-hidden="true"></div>
+      <div class="valley" aria-hidden="true">
+        <div class="terminal"></div>
+        <svg class="flight" viewBox="0 0 240 100" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <path class="trail" d="M2 91C75 80 98 12 69 25C42 37 88 115 193 37" stroke-dasharray="4 6" stroke-width="1.5"/>
+          <g stroke-width="1.7">
+            <path fill="var(--paper)" d="M179 21 235 5 213 52 201 34 189 41 191 29Z"/>
+            <path fill="var(--signal)" d="M191 29 235 5 201 34 189 41Z"/>
+            <path d="m200 34-11 7 6-13"/>
+          </g>
+        </svg>
+      </div>
       <div class="intro">
-        <div class="role">AI Engineer</div>
+        <div class="role"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 6-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>AI Engineer</div>
         <h1 id="name"><span>Ajeet Kumar</span> <span>Upadhyay<i aria-hidden="true">.</i></span></h1>
         <p>I build AI agents, contract search tools, and offline screen reader voices for Hindi and Hinglish.</p>
         <div class="actions row">
@@ -88,7 +98,7 @@
 
     <section id="work" aria-labelledby="projects">
       <div class="section-heading row">
-        <h2 id="projects">Selected projects</h2>
+        <h2 id="projects">Selected projects<i aria-hidden="true">.</i></h2>
         <div class="views row" role="group" aria-label="Project layout" hidden>
           <button aria-pressed="true" aria-label="Grid view" title="Grid view" aria-controls="gallery" data-view="grid"><svg class="icon" aria-hidden="true"><use href="#grid"/></svg></button>
           <button aria-pressed="false" aria-label="List view" title="List view" aria-controls="gallery" data-view="list"><svg class="icon" aria-hidden="true"><use href="#list"/></svg></button>
@@ -187,8 +197,20 @@
 
     <section id="experience" aria-labelledby="experience-heading">
       <div class="career-heading">
-        <h2 id="experience-heading">Experience</h2>
+        <h2 id="experience-heading">Experience<i aria-hidden="true">.</i></h2>
         <a class="text-link" href="./assets/Ajeet-Kumar-Upadhyay-Resume.pdf" data-panel="resume">View Resume <svg class="icon" aria-hidden="true"><use href="#ne"/></svg></a>
+        <svg class="ridge" viewBox="0 0 420 200" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+          <circle cx="279" cy="76" r="53" fill="var(--signal)" stroke="none"/>
+          <g stroke="var(--mist)" stroke-width="3">
+            <path d="M294 54h56m-38 6h61m-166 7h57m-41 6h22"/>
+          </g>
+          <path d="M18 164 54 147 81 117 90 119 124 88 138 103 151 108 206 33 219 54 231 61 261 98 275 92 292 112 322 82 332 97 342 100 365 128 400 158" fill="var(--mist)" stroke-width="2"/>
+          <path d="m45 165 30-18 18-24-5 17 36-52-10 29 15-6-18 33 40-36-12 21 27-25 40-71-10 41 13-9-22 48 31-30-9 24 24-13 20 22 8-18m-49-47 13 26 13 8 13 22m-71-17-14 34-8 3-16 28m105-29 28-34-5 16 11 9m-5 24 46-59-7 26 6-5-9 24 24-14 24 22m-158-6 25-24-4 18 10-4 12 12"/>
+          <path d="m2 176 46-8 22-12 21 7 21-11 12 1 27-16 29-28 6 13 14 7 9 12 32 13 40-17 16-16 19 20 20 4 30 15 45 13" stroke-width="1.8"/>
+          <path d="m81 174 45-14 23-12 31-39-12 32 7-7-9 15 23-18 11 9m-21 38 47-18 24-12 6-12 21-7m-18 36 38-44-8 21 6-5-11 24 20-16 28 11m-181 7h35m-143 18h97m-38 6h58m120-16h40m-85 12h124m-40-6h74M31 96h65m-27-7h34m231-21h46" />
+          <path class="summit-path" pathLength="1" d="M29 173Q85 156 110 157T153 129L176 102 207 34" stroke-width="3"/>
+          <path d="M206 33V5l29 8-29 9" fill="var(--signal)" stroke-width="2"/>
+        </svg>
       </div>
       <ol class="timeline" role="list">
         <li>
@@ -217,14 +239,43 @@
 
     <section id="about" aria-labelledby="about-heading">
       <div class="bio">
-        <h2 id="about-heading">About me</h2>
+        <h2 id="about-heading">About me<i aria-hidden="true">.</i></h2>
         <p>I’m Ajeet, an AI engineer. I’ve built software that reads invoices, conducts voice interviews and helps people use screen readers in Hindi.</p>
         <p>I’m especially interested in when an agent should act, when it should ask, and how to show people the evidence behind a decision.</p>
         <div class="skills"><span>Python</span><span>FastAPI</span><span>PyTorch</span><span>LangGraph</span><span>MCP</span><span>TypeScript</span><span>Docker</span><span>Kubernetes</span></div>
       </div>
       <div class="space">
-        <div class="sky" aria-hidden="true"></div>
-        <div class="stage" aria-hidden="true"></div>
+        <div class="stage" aria-hidden="true">
+          <svg class="sky" viewBox="0 0 640 640" fill="currentColor">
+            <defs>
+              <path id="spark" d="M0-22Q2-2 16 0Q2 2 0 22Q-2 2-16 0Q-2-2 0-22"/>
+              <pattern id="stippling" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(24)">
+                <circle cx="1" cy="1" r=".9"/>
+              </pattern>
+            </defs>
+            <circle cx="461" cy="177" r="85" fill="var(--signal)"/>
+            <circle cx="461" cy="177" r="85" fill="url(#stippling)" opacity=".27"/>
+            <path stroke="var(--paper)" stroke-width="3" d="M482 136h72m-50 7h64m-40 37h40m-70 5h60"/>
+            <use href="#spark" transform="translate(106 248) scale(1.22)"/>
+            <use href="#spark" transform="translate(225 110) scale(.53)"/>
+            <use href="#spark" transform="translate(563 343) scale(.74)"/>
+            <use href="#spark" transform="translate(80 479) scale(.58)"/>
+            <use href="#spark" transform="translate(538 449) scale(1.05)" fill="var(--signal)"/>
+            <use href="#spark" transform="translate(500 495) scale(.51)"/>
+            <g fill="var(--signal)">
+              <circle cx="82" cy="319" r="4"/><circle cx="157" cy="501" r="5"/>
+              <circle cx="367" cy="94" r="3"/><circle cx="557" cy="395" r="3"/>
+            </g>
+            <circle cx="137" cy="226" r="3"/><circle cx="202" cy="524" r="2"/>
+            <circle cx="483" cy="456" r="3"/><circle cx="570" cy="219" r="3"/>
+            <circle cx="71" cy="282" r="2"/><circle cx="433" cy="521" r="3"/>
+            <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8">
+              <path d="M98 167l94-45m-74 47 40-19m-49 3 28-13"/>
+              <path d="M471 534l92-44m-65 42 39-19"/>
+              <circle cx="89" cy="172" r="9" fill="var(--signal)"/>
+            </g>
+          </svg>
+        </div>
         <div class="place row">
           <svg class="icon" aria-hidden="true"><use href="#pin"/></svg>Noida, India <time hidden></time>
           <button class="circle playback" hidden aria-label="Pause globe" title="Pause globe"><svg class="icon" aria-hidden="true"><use href="#stop-motion"/></svg></button>
@@ -234,7 +285,7 @@
   </main>
   <footer id="contact">
     <div class="print" aria-hidden="true"></div>
-    <h2>Let’s talk</h2>
+    <h2>Let’s talk<i aria-hidden="true">.</i></h2>
     <div class="contact-details">
       <div class="emailLine">
         <a class="email" href="mailto:upadhyayajeet849@gmail.com">upadhyayajeet849@gmail.com <svg class="icon" aria-hidden="true"><use href="#ne"/></svg></a>
