@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#fffbf1">
+  <script>
+    try {
+      const finish = localStorage.getItem('portfolio-finish')
+      if (['paper', 'blue', 'violet', 'sunset', 'graphite'].includes(finish)) document.documentElement.dataset.finish = finish
+    } catch {}
+  </script>
+  <title>My GPU recovered. My batch size didn’t. · Ajeet Kumar Upadhyay</title>
+  <meta name="description" content="One out-of-memory retry left my GPU processing one branch at a time. I traced the slowdown to a retry that changed a setting on the engine.">
+  <meta property="og:title" content="My GPU recovered. My batch size didn’t. · Ajeet Kumar Upadhyay">
+  <meta property="og:description" content="One out-of-memory retry left my GPU processing one branch at a time. I traced the slowdown to a retry that changed a setting on the engine.">
+  <meta property="og:type" content="article">
+  <meta property="og:image" content="./00-cover.png">
+  <link rel="icon" href="../../assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <link rel="stylesheet" href="../../assets/writing.css">
+  <script defer src="../../src/writing.js"></script>
+</head>
+<body class="writing" id="top">
+  <svg class="symbols" width="0" height="0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="ne" viewBox="0 0 24 24"><path d="M5 19L19 5M6 5h13v13"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h18m-8-8 8 8-8 8"/></symbol>
+    <symbol id="mail" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 9 7 9-7"/></symbol>
+  </svg>
+  <header class="pinned">
+    <a class="brand" href="../../#top" aria-label="Ajeet Kumar Upadhyay, home">
+      <img src="../../assets/mark.svg" width="42" height="42" alt="">Ajeet
+    </a>
+    <nav aria-label="Main">
+      <a href="../../#work">Projects</a>
+      <a href="../../#experience">Experience</a>
+      <a href="../../#about">About</a>
+      <a href="../" aria-current="page">Blog</a>
+    </nav>
+    <a class="outline" href="mailto:upadhyayajeet849@gmail.com" aria-label="Get in touch"><span>Get in touch <svg class="icon" aria-hidden="true"><use href="#ne"/></svg></span><svg class="icon mail" aria-hidden="true"><use href="#mail"/></svg></a>
+  </header>
+  <main>
+    <article class="post">
+      <div class="post-title">
+        <a class="text-link" href="../"><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg> All posts</a>
+        <h1>My GPU recovered. My batch size didn’t.</h1>
+        <div class="byline">Ajeet Kumar Upadhyay <span aria-hidden="true">✳</span> 4 min read</div>
+      </div>
+      <figure class="lead"><img alt="A GPU with one active lane. The headline reads “Stuck at one.”" src="./00-cover.png" width="2000" height="800"></figure>
+      <div class="prose">
+        <p>I was 14,336 requests into a 140,178-request evaluation when I did some unpleasant arithmetic.</p>
+        <p>The last 1,024 requests had taken 6 minutes and 55 seconds. At that pace, the remaining 125,842 would take a little over 14 hours.</p>
+        <p><strong>The job was still running. That was the worst part.</strong></p>
+        <p>If it had crashed, I’d have had a traceback. Instead, I had an A100, a progress bar that kept moving, and a perfectly reasonable explanation for the slowdown. Some questions simply take longer to answer.</p>
+        <p>That explanation had a hole in it. Why were the short ones still going through one at a time?</p>
+        <h2>The line of code that outlived the problem</h2>
+        <p>I built <a href="https://huggingface.co/Ajeet-001/nischay-1">Nischay-1</a> to make decisions. Give it a document and several questions and it scores the possible answers to each one. Internally, I pair each question with the document. I call each pair a branch.</p>
+        <p>The GPU can work on several branches together. How many fit depends partly on their length. If I’m scoring a handful of short messages, I can usually fit quite a few. A long document might need the GPU to itself.</p>
+        <p>During that Colab run, a batch of long tool-retrieval branches—around seven to nine thousand tokens each—triggered an out-of-memory error when packed together. My retry code reduced the batch size until the work fit. Eventually it got down to one branch.</p>
+        <p>That was fine. I wanted it to do that.</p>
+        <p>What I’d missed was <strong>where I’d saved the smaller number</strong>.</p>
+        <p>The retry had changed <code>engine.max_batch_branches</code>, the limit on the engine itself. I kept that engine alive across requests. So when a fresh batch of short questions came along, the engine still had instructions to take them one at a time.</p>
+        <p>The batch had finished. Its limit was still there.</p>
+        <h2>Give the retry its own variable</h2>
+        <p>I kept the configured maximum on the engine and gave the retry loop a local variable called <code>cap</code>. Here’s the important part of the <a href="https://huggingface.co/Ajeet-001/nischay-1/blob/02e72942722a2b578c7025df2d3adebc5016d4e4/engine.py#L232-L256">released code</a>, simplified.</p>
+        <pre tabindex="0"><code>cap = engine.max_batch_branches
+while pos &lt; len(order):
+    batch = choose_batch(order, pos, cap)
+    try:
+        score(batch)
+    except OutOfMemoryError:
+        if len(batch) == 1:
+            raise
+        cap = len(batch) // 2
+        continue
+    pos += len(batch)
+    cap = engine.max_batch_branches</code></pre>
+        <p>Two details matter here. On failure, I stay at the same position in the queue. Otherwise I’d silently skip the questions that ran out of memory. On success, I restore the ceiling. The next batch can be small if it needs to be.</p>
+        <p>The <a href="https://huggingface.co/Ajeet-001/nischay-1/blob/02e72942722a2b578c7025df2d3adebc5016d4e4/full_bidir_sdpa.py#L183-L195">batch planner</a> still checks the token budget and how quickly attention costs grow with sequence length. I also tightened that quadratic cap in the same commit so eight-thousand-token branches are scheduled alone from the start. If even one branch can’t fit, the error goes back to the caller. There’s no smaller batch to try.</p>
+        <h2>The test I wish I’d written first</h2>
+        <p>It’s tempting to test the retry by forcing a memory error and checking that all the answers come back. The broken version could pass that test.</p>
+        <p>The interesting part is the next call.</p>
+        <p>I ran the released batching loop on a CPU with a stand-in for the GPU. I set the limit to eight, sent in eight short branches, then made a pair of longer branches fail together. After the retry, I sent eight more short branches through the <strong>same engine</strong>.</p>
+        <p>The first eight went through together. The pair failed, then succeeded one at a time. The last eight went through together again.</p>
+        <p>That last group is the regression test. Starting a fresh engine between calls would hide the bug.</p>
+        <section id="retry" aria-labelledby="retry-title" hidden>
+          <h3 id="retry-title">After the retry</h3>
+          <div class="tip">Choose how many short branches to send next. The original limit matches that number.</div>
+          <div class="options" role="group" aria-label="Number of branches"></div>
+          <div class="fail">Two longer branches hit a memory error together. Both finish separately.</div>
+          <div class="method">If the engine keeps the smaller limit</div>
+          <div class="groups split" aria-hidden="true"></div>
+          <div class="method">If the retry uses a local limit</div>
+          <div class="groups joined" aria-hidden="true"></div>
+          <output aria-live="polite"></output>
+          <div class="aside">Each dot is a short branch. Each outline is one batch. This example counts batches, not seconds.</div>
+        </section>
+        <script>
+          (() => {
+            const root = document.getElementById('retry')
+            const options = root.querySelector('.options')
+            const split = root.querySelector('.split')
+            const joined = root.querySelector('.joined')
+            function choose(count) {
+              for (const button of options.children) {
+                button.setAttribute('aria-pressed', String(Number(button.textContent) === count))
+              }
+              split.replaceChildren()
+              joined.replaceChildren()
+              for (let i = 0; i < count; i++) {
+                split.append(document.createElement('i'))
+                joined.append(document.createElement('i'))
+              }
+              root.querySelector('output').textContent = count + ' branches would take ' + count + ' batches with the old limit and one batch with the fix.'
+            }
+            for (const count of [2, 4, 8, 16, 32, 64]) {
+              const button = document.createElement('button')
+              button.type = 'button'
+              button.textContent = count
+              button.addEventListener('click', () => choose(count))
+              options.append(button)
+            }
+            choose(8)
+            root.hidden = false
+          })()
+        </script>
+        <p>I also checked that the answers came back in the original order. The engine sorts branches by length to batch them efficiently. Getting every answer back is only half the job if the answer to question three can wind up attached to question seven.</p>
+        <h2>Did that make it 30 times faster?</h2>
+        <p>I went back through the <a href="https://huggingface.co/datasets/Ajeet-001/nischay-1-text-decision-index-results/tree/fe8a5c6eb69abab85098ddf9aca1318569cab1a0/runs/nischay-1">timestamps I published with the predictions</a>. The block ending at request 14,336 averaged 2.47 requests per second. Later, I processed 10,240 requests in 2 minutes and 17 seconds, about 74.6 per second.</p>
+        <p>Dividing those numbers gives me a very nice headline. I wouldn’t trust it.</p>
+        <figure><img alt="Throughput for ten consecutive blocks of 1,024 requests ranged from 65.8 to 113.8 requests per second. The workload changed from ANLI through BPoMP to Humicroedit." src="./01-throughput.png" width="1600" height="894" loading="lazy"></figure>
+        <p>The slow block was RouterBench. The later stretch included ANLI, BPoMP and Humicroedit. Even within that faster stretch, one block took nearly 16 seconds and another took just nine. They both contained 1,024 requests.</p>
+        <p>To put a number on the improvement, I’d have to replay the same requests in the same order on the same hardware with both versions. The CPU test answers a narrower question that I can stand behind. After a failed batch, can the next one grow again?</p>
+        <h2>What I’d log next time</h2>
+        <p>I’d put three numbers next to each other in the log. What’s the configured maximum? How many branches did the engine actually try? How many fit after retries?</p>
+        <p>A batch of one alongside a maximum of 64 might be exactly right for a long document. A maximum of one when I configured 64 would have told me where to look immediately.</p>
+        <p>The <a href="https://huggingface.co/datasets/Ajeet-001/nischay-1-text-decision-index-results">final run</a> finished all 140,178 requests with zero reported errors. That number tells me every request got an answer. It tells me nothing about what the next batch inherited.</p>
+        <p>The next time I write a recovery test, I’m sending one more ordinary batch after it passes.</p>
+      </div>
+    </article>
+  </main>
+  <footer class="end row">
+    <a class="text-link" href="../"><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg> All posts</a>
+    <a class="text-link" href="#top">Back to top <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+  </footer>
+</body>
+</html>

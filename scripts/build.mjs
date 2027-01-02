@@ -3,7 +3,7 @@ import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const posts = ['nischay-evaluation', 'nischay-1']
+const posts = ['nischay-inference', 'nischay-evaluation', 'nischay-1']
 const blogRoutes = ['blog/', ...posts.map(slug => 'blog/' + slug + '/')]
 
 const assets = [

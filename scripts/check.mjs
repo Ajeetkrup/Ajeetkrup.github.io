@@ -274,13 +274,28 @@ try {
     await page.locator('header .brand').click()
     await page.waitForURL(/#top$/)
     await checkScrolling(page)
-    const latest = 'How my model scored 93% and 41% on the same test'
-    const previous = 'My AI missed 924 phishing emails. Here’s what I learned.'
+    const latest = 'My GPU recovered. My batch size didn’t.'
+    const evaluation = 'How my model scored 93% and 41% on the same test'
+    const training = 'My AI missed 924 phishing emails. Here’s what I learned.'
     const post = page.locator('.post:visible')
     assert.equal(await page.locator('.latest strong').innerText(), latest)
     await page.locator('.latest').click()
-    await page.waitForURL(/(\/nischay-evaluation\/|#nischay-evaluation)$/)
+    await page.waitForURL(/(\/nischay-inference\/|#nischay-inference)$/)
     assert.equal(await post.locator('h1').innerText(), latest)
+    assert.equal(await post.locator('img').count(), 2)
+    const retry = post.locator('#retry')
+    assert.equal(await retry.locator('[aria-pressed=true]').innerText(), '8')
+    await retry.getByRole('button', { name: '64' }).click()
+    assert.equal(await retry.locator('.split i').count(), 64)
+    assert.equal(await retry.locator('.joined i').count(), 64)
+    assert.equal(await retry.locator('output').innerText(), '64 branches would take 64 batches with the old limit and one batch with the fix.')
+    await post.locator('figure button').click()
+    await page.locator('.figure-detail[open]').waitFor()
+    await page.keyboard.press('Escape')
+    await post.locator('.post-title a').click()
+    await page.locator('.feature a').filter({ hasText: evaluation }).click()
+    await page.waitForURL(/(\/nischay-evaluation\/|#nischay-evaluation)$/)
+    assert.equal(await post.locator('h1').innerText(), evaluation)
     assert.equal(await post.locator('img').count(), 2)
     const score = post.locator('#recount output')
     assert.equal(await score.innerText(), '58 / 88 passed · 22 gained · 74 answers changed')
@@ -294,13 +309,13 @@ try {
     await page.keyboard.press('Escape')
     await page.locator('header nav').getByText('Blog', { exact: true }).click()
     await page.waitForURL(/(\/blog\/|#blog)$/)
-    assert.deepEqual(await page.locator('.feature h2').allTextContents(), [latest, previous])
+    assert.deepEqual(await page.locator('.feature h2').allTextContents(), [latest, evaluation, training])
     await page.locator('.feature a').first().click()
-    await page.waitForURL(/(\/nischay-evaluation\/|#nischay-evaluation)$/)
+    await page.waitForURL(/(\/nischay-inference\/|#nischay-inference)$/)
     await post.locator('.post-title a').click()
     await page.locator('.feature a').last().click()
     await page.waitForURL(/(\/nischay-1\/|#nischay-1)$/)
-    assert.equal(await post.locator('h1').innerText(), previous)
+    assert.equal(await post.locator('h1').innerText(), training)
     assert.equal(await post.locator('img').count(), 4)
     await post.locator('figure button').first().click()
     await page.locator('.figure-detail[open]').waitFor()
@@ -311,7 +326,7 @@ try {
     await page.close()
     console.log(file + ' · layouts, all project dialogs, accessibility, scrolling and motion preferences')
   }
-  for (const route of ['blog/', 'blog/nischay-evaluation/', 'blog/nischay-1/']) {
+  for (const route of ['blog/', 'blog/nischay-inference/', 'blog/nischay-evaluation/', 'blog/nischay-1/']) {
     const reading = await browser.newPage({ reducedMotion: 'reduce' })
     reading.on('pageerror', error => errors.push(error.message))
     reading.on('response', response => { if (!response.ok()) errors.push(response.url()) })
